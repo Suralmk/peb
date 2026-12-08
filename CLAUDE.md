@@ -14,7 +14,7 @@ Standing instructions for every session on Peb. Read this file first.
 
 Before any UI, copy, icon or styling work, read `docs/brand/Peb-Brand-Essentials.html` and follow it. If a request conflicts with the brand essentials, say so before doing it.
 
-Also read `docs/architecture.md` before structural changes, and `docs/decisions/` before reversing an earlier decision.
+Also read `docs/architecture.md` before structural changes, and `docs/decisions/` before reversing an earlier decision. Before any work on skills, the skill engine, providers or OS access, read `docs/agent-design.md`.
 
 ## 3. Architecture map
 
@@ -24,6 +24,7 @@ Also read `docs/architecture.md` before structural changes, and `docs/decisions/
 | `docs/brand/screens/` | Screenshots and orb states taken from the brand file, one image each |
 | `docs/readme/` | README banners (`peb-banner-*.png`), designed to the brand essentials |
 | `docs/architecture.md` | How the parts fit together |
+| `docs/agent-design.md` | How words become actions: skill engine, capabilities, Windows approach per ability, safety layers |
 | `docs/build-plan.md` | The 9 build phases and their "done when" lines |
 | `docs/decisions/` | ADRs, one file per decision, numbered `NNNN-title.md` |
 | `assets/icons/` | `Peb.ico` and PNG icons |
