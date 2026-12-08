@@ -1,28 +1,110 @@
-# Peb
+<p align="center">
+  <img src="docs/readme/peb-banner-hero.png" alt="Peb: a voice assistant that lives on your desktop" width="100%">
+</p>
 
-Peb is an open-source, voice-first desktop AI assistant. It lives as a small glowing orb at the
-bottom center of your screen. Say "Hey Peb" and it opens apps, folders, projects and links, finds
-files, controls system and media, and sets timers. It plays a sound when a task is done.
+<p align="center">
+  <b>Say "Hey Peb". It opens it, finds it or does it.</b><br>
+  An open-source, voice-first desktop assistant. Windows first, macOS and Linux later.
+</p>
 
-- **Windows first**, macOS and Linux later.
-- **Your models**: pick your own brain (LLM), ears (speech-to-text) and, later, voice. Use a cloud
-  provider with your own key, or a local model.
-- **Safe by design**: Peb only runs the skills it is given. The model picks a skill and its
-  parameters; it never runs arbitrary commands.
-- **Stays with you**: your details live on your computer. Peb tells you plainly what leaves it.
-- **One file per skill**: anyone can add a skill with a pull request.
+<p align="center">
+  <a href="#status">Status</a> ·
+  <a href="#what-peb-does">What Peb does</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
+---
 
 ## Status
 
-Structure only, no code yet. See [docs/build-plan.md](docs/build-plan.md).
+**Structure only, no code yet.** The brand, the architecture and the build plan are in place;
+building starts with phase 1. Follow along in [docs/build-plan.md](docs/build-plan.md).
 
-## Docs
+The screenshots below are the approved designs from the
+[brand essentials](docs/brand/Peb-Brand-Essentials.html), not a running app yet.
 
-- [Brand essentials](docs/brand/Peb-Brand-Essentials.html)
-- [Architecture](docs/architecture.md)
-- [Build plan](docs/build-plan.md)
-- [Decisions](docs/decisions/)
-- [Contributing](CONTRIBUTING.md)
+## What Peb does
+
+Peb lives as a small glowing orb at the bottom center of your screen, just above the taskbar.
+Say "Hey Peb" and tell it what you need.
+
+| Open | Find | Control | Remember |
+|---|---|---|---|
+| Apps, folders and projects. *"Open my portfolio in VS Code."* | Files and links. *"Find my CV." "Search YouTube for lo-fi."* | System and media. *"Volume to 30." "Pause the music."* | Timers and reminders. *"Remind me in 20 minutes."* |
+
+When a task is done, Peb plays a short sound. Spoken replies come later.
+
+- **Your models.** Pick your own brain (LLM), ears (speech-to-text) and, later, voice. Use a cloud
+  provider with your own key, or a model on your computer.
+- **Safe by design.** Peb only runs the skills it is given. The model picks a skill and its
+  settings; it never runs arbitrary commands, and every setting is checked first.
+- **Stays with you.** Your details live on your computer. Peb tells you plainly what leaves it.
+- **One file per skill.** Anyone can add a skill with a pull request.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/readme/peb-banner-desktop.png" alt="Peb listening on the desktop, just above the taskbar" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/readme/peb-banner-setup.png" alt="Setup: a welcome, five short steps, and done" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/readme/peb-banner-app.png" alt="The app: Home, Skills, Memory and Settings" width="100%">
+</p>
+
+<details>
+<summary><b>All screens, full size</b></summary>
+<br>
+
+**Setup**
+
+| Welcome | 1 · About you | 2 · Brain and ears | 3 · Skills |
+|---|---|---|---|
+| <img src="docs/brand/screens/onboarding-0-welcome.webp" width="220"> | <img src="docs/brand/screens/onboarding-1-about-you.webp" width="220"> | <img src="docs/brand/screens/onboarding-2-brain-and-ears.webp" width="220"> | <img src="docs/brand/screens/onboarding-3-skills.webp" width="220"> |
+
+| 4 · Look and feel | 5 · Permissions | Done |
+|---|---|---|
+| <img src="docs/brand/screens/onboarding-4-look-and-feel.webp" width="220"> | <img src="docs/brand/screens/onboarding-5-permissions.webp" width="220"> | <img src="docs/brand/screens/onboarding-6-done.webp" width="220"> |
+
+**The app**
+
+| Home | Skills | Memory | Settings |
+|---|---|---|---|
+| <img src="docs/brand/screens/app-home.webp" width="220"> | <img src="docs/brand/screens/app-skills.webp" width="220"> | <img src="docs/brand/screens/app-memory.webp" width="220"> | <img src="docs/brand/screens/app-settings.webp" width="220"> |
+
+**On the desktop**
+
+| Waiting | Listening |
+|---|---|
+| <img src="docs/brand/screens/desktop-idle.webp" width="440"> | <img src="docs/brand/screens/desktop-listening.webp" width="440"> |
+
+**The orb**
+
+| Idle | Listening | Working | Done |
+|---|---|---|---|
+| <img src="docs/brand/screens/orb-idle.webp" width="160"> | <img src="docs/brand/screens/orb-listening.webp" width="160"> | <img src="docs/brand/screens/orb-working.webp" width="160"> | <img src="docs/brand/screens/orb-done.webp" width="160"> |
+
+</details>
+
+## How it works
+
+1. You say "Hey Peb" (or type in the app).
+2. The **ears** turn your voice into words.
+3. The **brain** picks one registered skill and its settings. Nothing else is allowed.
+4. Peb checks every setting, runs the skill and plays the done sound.
+
+Built with Electron and TypeScript, React and Vite for the app window, and pnpm.
+More in [docs/architecture.md](docs/architecture.md) and the [decisions](docs/decisions/).
+
+## Contributing
+
+Peb is built to be extended: each skill is one small file. Read [CONTRIBUTING.md](CONTRIBUTING.md)
+to get started, and the [brand essentials](docs/brand/Peb-Brand-Essentials.html) before any UI work.
 
 ## Licence
 
