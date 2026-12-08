@@ -21,6 +21,8 @@ Also read `docs/architecture.md` before structural changes, and `docs/decisions/
 | Folder | What belongs there |
 |---|---|
 | `docs/brand/` | Brand essentials (source of truth for look, sound, motion and voice) |
+| `docs/brand/screens/` | Screenshots and orb states taken from the brand file, one image each |
+| `docs/readme/` | README banners (`peb-banner-*.png`), designed to the brand essentials |
 | `docs/architecture.md` | How the parts fit together |
 | `docs/build-plan.md` | The 9 build phases and their "done when" lines |
 | `docs/decisions/` | ADRs, one file per decision, numbered `NNNN-title.md` |
@@ -69,7 +71,7 @@ Also read `docs/architecture.md` before structural changes, and `docs/decisions/
 ## 6. UI rules (summary of the brand essentials)
 
 - One centred column, 520 to 640 px wide. No sidebars, no side-by-side forms.
-- Logo top left, status (step dots or listening status) top right, nothing else in the top bar.
+- Top bar: logo top left, status top right. During setup the status is the step dots. In the app the four tabs sit centred between them; nothing else goes in the top bar.
 - The orb sits on top of every screen, then one headline and one line of help text, centred.
 - One primary button per screen, solid Peb Blue `#2660F0`. Everything else is an outline or a text link.
 - Inputs are pill-shaped glass (52 px, 46 px inside cards) with a label above. The placeholder is an example, never the label. Dropdown arrow 18 px from the right edge.
@@ -85,7 +87,101 @@ Also read `docs/architecture.md` before structural changes, and `docs/decisions/
 - Voice: short, plain, first person ("I" for Peb, "you" for the user), honest. No error codes or model names up front.
 - Mascot: never change its colour, eyes, ribbons or proportions; never more than one Peb on screen; no strong emotions.
 
-## 7. Skill contract
+## 7. Screens and the desktop orb (from the brand screenshots)
+
+Reference images: `docs/brand/screens/` (the brand file's screenshots and orb states as separate
+files). Open the matching image before building or changing a screen. Sizes below are measured from
+the screenshots and are approximate; tokens and the brand file win when they are exact.
+
+### The desktop orb (orb window)
+
+- **Place:** horizontally centred on the screen of the primary display, sitting directly on top of
+  the taskbar: the bottom of the ribbons nearly touches the taskbar's top edge (about 0 to 2 px gap).
+  Use the display's work area, so it follows taskbar height, scaling and auto-hide. Position can be
+  changed to left or right in Settings; centre is the default.
+- **Size (Medium, at 1280 x 800):** the core sphere is about 56 px across, the whole orb with
+  ribbons about 90 px. While listening it grows to about 1.3 times (core about 72 px). Small and
+  Large scale the same artwork; they never change its shape.
+- **Window:** transparent, frameless, always on top, no taskbar button, not focusable while idle,
+  and click-through everywhere except the orb itself. It never steals focus from the user's app.
+- **No background, no card, no shadow** around the orb on the desktop. Only the orb's own glow.
+- **Listening pill:** a pill above the orb, horizontally centred on it, about 12 px gap. About 360 x 58 px.
+  Dark Night fill at high opacity (about `#0B1126` at 90 percent or more) with a 1 px pale blue
+  border, because the wallpaper behind it is unknown and the text must stay readable. Left: a small
+  animated waveform in Ice. Right of it: the live words in Inter 400, about 15 px, white. Grows in
+  width with the text up to the column limit, then truncates at the start. Fades in and out over 300
+  to 400 ms with the orb state.
+- **States:** idle, listening, working, done, exactly as in `orb-*.webp`. Done shows the check for
+  a moment, the done sound plays, then the orb returns to idle. Failure returns to idle and the
+  pill shows the plain message.
+- **When idle setting:** Stay visible (default), Fade (dimmed), Hide (orb hidden until "Hey Peb").
+
+### The orb artwork
+
+- **Core:** a sphere, lit from the top. Top about `#2050D3`, centre about `#183FB8`, bottom about
+  `#0B2580`, with a soft darker rim. Core diameter is about 73 percent of the orb's box; the ribbons
+  and glow spread into a canvas 150 percent of the box (the brand file draws it at -25 percent offset).
+- **Eyes:** two white vertical pills with a faint white glow. Listening: taller and brighter.
+  Idle: closed, shown as two short horizontal dashes. Done: a white check replaces the eyes.
+- **Ribbons:** three heavily blurred bands circling the core on a tilted ellipse: pale sky-white at
+  the top left, Cyan `#22D3EE` on the right, Peb Blue to Sky along the bottom. They rotate at 9, 13
+  and 17 seconds a turn, faster while working.
+- **Motion:** breathe 100 to 105 percent every 5 s, blink for 0.1 s about every 5 s. Reduced
+  motion: no breathe, no drift, only the eyes change.
+- Build it as layered, GPU-friendly CSS or canvas (core, eyes, three ribbon layers, glow), not as a
+  video. It must look right on a transparent window over any wallpaper.
+
+### Main window: shared skeleton
+
+- Window about 1280 wide. Night background `#050816` with one blue glow rising from the bottom
+  edge, fixed to the window (content scrolls over it). Keep long text out of the brightest part.
+- Column 520 to 640 px, centred. Under the top bar: orb, headline (Gidolinya), one help line
+  (Inter, Ice/Haze), then the content, then the one primary button, then at most one text link
+  (Back, Skip for now, Run setup again) centred under it.
+- **Step dots (setup):** small 6 px dots, the current step is a longer Sky pill (about 20 x 6).
+- **Tabs (app):** plain Ice text; the active tab sits in a filled dark pill (about `#152240`).
+- **Status (app):** a small Sky dot with a soft glow, then `Listening for "Hey Peb"` in Inter 13 px.
+- **Orb size in the window:** large on Welcome, Setup done and Home (core about 120 to 160 px);
+  medium on the About you step; small on other steps and the Skills, Memory and Settings tabs
+  (core about 60 to 70 px).
+
+### Main window: patterns
+
+- **Settings group:** one glass card holding rows separated by 1 px hairlines. Each row: title
+  (Inter 600, white) and a short description under it (Inter 400, about 12 px, Haze) on the left,
+  and the control on the right in a fixed-width column (dropdown, input, choice pills or switch).
+- **Section label** above a group: Inter 500, about 13 px, Haze, sentence case, left aligned with
+  the card (Memory and Settings).
+- **Toggle list:** each item is its own small glass card (14 px radius) with title, example phrase in
+  quotes as the description, and a switch on the right; 8 px between cards (Skills tab, Permissions).
+- **Home:** greeting by time of day with the user's name, then a glass input ("Open my portfolio in
+  VS Code") with a round Peb Blue send button inside its right end, then suggestion pills, then a
+  "Recent" list: check icon, what was done, time on the right, hairline dividers, no card.
+- **Memory:** rows of label, value, `Edit` text link and a remove `x`. File paths in JetBrains Mono.
+  A "Keep learning" switch card. "Forget everything" at the end.
+- **Destructive action:** outline pill in Error `#E5484D` with Error-tinted text, never filled,
+  never blue, and always confirmed in the app (never a native dialog).
+- **Small inline action** (for example microphone "Allow", "Check for updates"): a selected-style
+  pill or an outline pill, not a second solid blue button.
+- **Welcome and Setup done:** no glass card. Orb, headline, help line, (suggestion pills on Done),
+  a centred primary button narrower than the column (about 360 px), and a one-line note under it.
+- **Settings mirrors setup:** every choice made in setup is editable in Settings with the same
+  options and wording. Settings also adds Voice (disabled, "Off (coming later)"), wake word
+  sensitivity, shortcut, About with version, and "Run setup again".
+
+### Open questions (ask the owner before building these parts)
+
+1. **Logo top left:** the screenshots show a tiny glowing orb there, but the brand says to use the
+   flat mark as the logo and never show more than one Peb. Until decided, use the flat white mark.
+2. **Setup step 3 (Skills):** the screenshot uses a two-column grid, but the brand says one column.
+   Until decided, use one column like the Skills tab.
+3. **Desktop idle:** the desktop screenshot shows the waiting orb with eyes open, but the
+   expressions page says idle means eyes closed and dim. Until decided, follow the expressions page.
+4. **Settings vs setup:** setup has Glow (Soft, Normal, Bright) and "Bottom left/center/right";
+   Settings lacks Glow and says "Left/Center/Right". Until decided, add Glow to Settings and use
+   the same wording in both.
+
+## 8. Skill contract
 
 Every skill is one TypeScript file in `src/skills/`, registered in the registry, and declares:
 
@@ -98,7 +194,7 @@ Every skill is one TypeScript file in `src/skills/`, registered in the registry,
 
 A skill can be switched on or off by the user. A skill that is off is not offered to the LLM.
 
-## 8. Naming and style conventions
+## 9. Naming and style conventions
 
 - Files and folders: kebab-case (`open-folder.ts`, `glass-card.tsx`).
 - React components: PascalCase (`GlassCard`).
@@ -107,18 +203,18 @@ A skill can be switched on or off by the user. A skill that is off is not offere
 - Types and interfaces: PascalCase. Constants shared across files: UPPER_SNAKE_CASE in `src/shared/`.
 - Asset files: `peb-[lockup]-[colour].[format]`, as in the brand essentials.
 
-## 9. Definition of done
+## 10. Definition of done
 
 A task is done only when:
 
 - It does what was asked, and nothing outside the task changed.
 - Type-check, lint and tests were run, and the real results are reported.
 - New skills and bug fixes have tests.
-- UI work matches the brand essentials (use the ten-point check on page 32).
+- UI work matches the brand essentials (use the ten-point check on page 32, and compare with the matching image in `docs/brand/screens/`).
 - Safety rules in section 5 still hold.
 - Docs (README, architecture, ADRs, this file) are updated if behaviour or structure changed.
 - Anything not run, not verified or left open is stated plainly.
 
-## 10. Current status
+## 11. Current status
 
 Structure only. Next: phase 1.

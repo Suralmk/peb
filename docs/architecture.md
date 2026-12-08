@@ -46,8 +46,9 @@ A skill is one TypeScript file in `src/skills/` with a name, description, exampl
 parameter schema, run function and result message. A registry lists all skills. Users switch
 skills on and off; only enabled skills are offered to the brain. New skills arrive by pull request.
 
-First skill areas: open apps, open folders, open a folder in VS Code, open links, web search,
-find files, system and media control, timers.
+Skill groups, as shown in the brand screenshots: Open apps, Open folders and projects (including a
+folder in VS Code), Links and web search, Find files, System controls, Timers and reminders, Media
+and windows, Work modes (one phrase opens a saved set of apps).
 
 ## Memory
 

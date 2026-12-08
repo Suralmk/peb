@@ -61,7 +61,8 @@ and forget every stored item from the Memory tab.
 
 ## Phase 8: Remaining skills
 
-Find files, system control (volume and similar), media control, timers and reminders.
+Find files, system controls (volume and similar), media and windows, timers and reminders, and work
+modes (one phrase opens a saved set of apps).
 
 **Done when:** every skill listed in the README works by voice and by typing, each with passing
 tests and a plain result message.
