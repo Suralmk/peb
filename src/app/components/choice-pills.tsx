@@ -1,4 +1,6 @@
-export type Choice<T extends string> = { value: T; label: string };
+import type { Choice } from "../choice";
+
+export type { Choice };
 
 // A small set of options, one selected. Works as a radio group from the keyboard.
 export function ChoicePills<T extends string>({

@@ -45,6 +45,7 @@ export function Screen({
   help,
   width = "normal",
   titleSize = "h2",
+  hero = false,
   children,
 }: {
   orb: OrbSize;
@@ -52,11 +53,12 @@ export function Screen({
   help: ReactNode;
   width?: Width;
   titleSize?: "h1" | "h2";
+  hero?: boolean;
   children?: ReactNode;
 }) {
   const Title = titleSize;
   return (
-    <main className={`screen screen--${width}`}>
+    <main className={`screen screen--${width}${hero ? " screen--hero" : ""}`}>
       <Orb size={orb} />
       <Title className="screen__title">{title}</Title>
       <p className="screen__help">{help}</p>

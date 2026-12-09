@@ -1,0 +1,302 @@
+import { useEffect, useState } from "react";
+import { isKeyProvider, type KeyProvider, type Settings } from "../shared/settings";
+import { SettingsRow } from "./components/cards";
+import { ChoicePills, type Choice } from "./components/choice-pills";
+import { Select } from "./components/select";
+import { TextInput } from "./components/text-input";
+import {
+  BRAIN_OPTIONS,
+  DONE_SOUND_OPTIONS,
+  EARS_OPTIONS,
+  GLOW_OPTIONS,
+  IDLE_OPTIONS,
+  POSITION_OPTIONS,
+  PROVIDER_NAMES,
+  SENSITIVITY_OPTIONS,
+  SIZE_OPTIONS,
+  VOICE_OPTIONS,
+} from "./options";
+import { peb } from "./peb";
+import { useStore } from "./store";
+
+// Settings rows shared by setup and the Settings tab, so both use the same options and words.
+
+function PillsRow<T extends string>(props: {
+  title: string;
+  description: string;
+  options: readonly Choice<T>[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <SettingsRow title={props.title} description={props.description}>
+      <ChoicePills
+        label={props.title}
+        options={props.options}
+        value={props.value}
+        onChange={props.onChange}
+      />
+    </SettingsRow>
+  );
+}
+
+// A text setting saved when the field loses focus or on Enter. Invalid text goes back to the
+// saved value; nothing is fixed up silently.
+function SavedTextRow(props: {
+  title: string;
+  description: string;
+  value: string;
+  placeholder: string;
+  save: (value: string) => Promise<boolean>;
+}) {
+  const [draft, setDraft] = useState(props.value);
+  useEffect(() => {
+    setDraft(props.value);
+  }, [props.value]);
+  const commit = async () => {
+    if (draft === props.value) return;
+    if (!(await props.save(draft.trim()))) setDraft(props.value);
+  };
+  return (
+    <SettingsRow title={props.title} description={props.description}>
+      <TextInput
+        label={props.title}
+        hiddenLabel
+        inCard
+        value={draft}
+        placeholder={props.placeholder}
+        maxLength={40}
+        onChange={(event) => {
+          setDraft(event.target.value);
+        }}
+        onBlur={() => void commit()}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.currentTarget.blur();
+        }}
+      />
+    </SettingsRow>
+  );
+}
+
+export function BrainRow() {
+  const { settings, updateSettings } = useStore();
+  return (
+    <SettingsRow title="Brain" description="Understands what you ask">
+      <Select
+        label="Brain"
+        options={BRAIN_OPTIONS}
+        value={settings.brain}
+        onChange={(brain) => void updateSettings({ brain })}
+      />
+    </SettingsRow>
+  );
+}
+
+export function EarsRow() {
+  const { settings, updateSettings } = useStore();
+  return (
+    <SettingsRow title="Ears" description="Turns your voice into words">
+      <Select
+        label="Ears"
+        options={EARS_OPTIONS}
+        value={settings.ears}
+        onChange={(ears) => void updateSettings({ ears })}
+      />
+    </SettingsRow>
+  );
+}
+
+export function VoiceRow() {
+  return (
+    <SettingsRow title="Voice" description="Spoken replies">
+      <Select
+        label="Voice"
+        options={VOICE_OPTIONS}
+        value="off"
+        onChange={() => undefined}
+        disabled
+      />
+    </SettingsRow>
+  );
+}
+
+// The providers that need a key for the current choices: the brain's, then the ears' if different.
+export function keyProviders(settings: Settings): KeyProvider[] {
+  const list: KeyProvider[] = [];
+  if (isKeyProvider(settings.brain)) list.push(settings.brain);
+  if (isKeyProvider(settings.ears) && settings.ears !== settings.brain) list.push(settings.ears);
+  return list;
+}
+
+// The key goes straight to the main process, which encrypts it. The window never sees it again.
+export function KeyRow({ provider, named }: { provider: KeyProvider; named: boolean }) {
+  const [draft, setDraft] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraft("");
+    setError(null);
+    void peb.keysHas(provider).then(setSaved);
+  }, [provider]);
+
+  const commit = async () => {
+    if (draft.trim() === "") return;
+    const result = await peb.keysSet(provider, draft.trim());
+    setDraft("");
+    if (result.ok) {
+      setSaved(true);
+      setError(null);
+    } else {
+      setError(result.error);
+    }
+  };
+
+  const title = named ? `${PROVIDER_NAMES[provider]} key` : "API key";
+  return (
+    <SettingsRow
+      title={title}
+      description={
+        error ?? (saved ? "Saved, only on this computer" : "Stored only on this computer")
+      }
+    >
+      <TextInput
+        label={title}
+        hiddenLabel
+        inCard
+        type="password"
+        autoComplete="off"
+        value={draft}
+        placeholder={saved ? "••••••••••••••••" : "Paste your key"}
+        aria-invalid={error !== null}
+        onChange={(event) => {
+          setDraft(event.target.value);
+        }}
+        onBlur={() => void commit()}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.currentTarget.blur();
+        }}
+      />
+    </SettingsRow>
+  );
+}
+
+export function KeyRows() {
+  const { settings } = useStore();
+  const providers = keyProviders(settings);
+  return (
+    <>
+      {providers.map((provider) => (
+        <KeyRow
+          key={provider}
+          provider={provider}
+          named={providers.length > 1 || provider !== settings.brain}
+        />
+      ))}
+    </>
+  );
+}
+
+export function WakeWordRow() {
+  const { settings, updateSettings } = useStore();
+  return (
+    <SavedTextRow
+      title="Wake word"
+      description="Say this to get my attention"
+      value={settings.wakeWord}
+      placeholder="Hey Peb"
+      save={async (wakeWord) => (await updateSettings({ wakeWord })).ok}
+    />
+  );
+}
+
+export function SensitivityRow() {
+  const { settings, updateSettings } = useStore();
+  return (
+    <PillsRow
+      title="Sensitivity"
+      description="Fewer false wakes or easier to trigger"
+      options={SENSITIVITY_OPTIONS}
+      value={settings.sensitivity}
+      onChange={(sensitivity) => void updateSettings({ sensitivity })}
+    />
+  );
+}
+
+export function DoneSoundRow() {
+  const { settings, updateSettings } = useStore();
+  return (
+    <PillsRow
+      title="Done sound"
+      description="Plays when a task is finished"
+      options={DONE_SOUND_OPTIONS}
+      value={settings.doneSound}
+      onChange={(doneSound) => void updateSettings({ doneSound })}
+    />
+  );
+}
+
+export function PositionRow() {
+  const { settings, updateSettings } = useStore();
+  return (
+    <PillsRow
+      title="Position"
+      description="Where the orb sits"
+      options={POSITION_OPTIONS}
+      value={settings.orb.position}
+      onChange={(position) => void updateSettings({ orb: { position } })}
+    />
+  );
+}
+
+export function SizeRow() {
+  const { settings, updateSettings } = useStore();
+  return (
+    <PillsRow
+      title="Size"
+      description="How big the orb is"
+      options={SIZE_OPTIONS}
+      value={settings.orb.size}
+      onChange={(size) => void updateSettings({ orb: { size } })}
+    />
+  );
+}
+
+export function GlowRow() {
+  const { settings, updateSettings } = useStore();
+  return (
+    <PillsRow
+      title="Glow"
+      description="How bright I shine"
+      options={GLOW_OPTIONS}
+      value={settings.orb.glow}
+      onChange={(glow) => void updateSettings({ orb: { glow } })}
+    />
+  );
+}
+
+export function IdleRow() {
+  const { settings, updateSettings } = useStore();
+  return (
+    <PillsRow
+      title="When idle"
+      description="What I do while waiting"
+      options={IDLE_OPTIONS}
+      value={settings.orb.idle}
+      onChange={(idle) => void updateSettings({ orb: { idle } })}
+    />
+  );
+}
+
+export function ShortcutRow() {
+  const { settings, updateSettings } = useStore();
+  return (
+    <SavedTextRow
+      title="Shortcut"
+      description="Opens this window any time"
+      value={settings.shortcut}
+      placeholder="Ctrl + Alt + Space"
+      save={async (shortcut) => (await updateSettings({ shortcut })).ok}
+    />
+  );
+}
