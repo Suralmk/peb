@@ -216,9 +216,14 @@ A task is done only when:
 
 ## 11. Current status
 
-Phase 1 (project setup) and phase 2 (shell) done: the desktop orb in four states above the taskbar
-(hidden while a full-screen app is in front), tray, single instance, start with Windows (packaged
-builds only; end-to-end check in phase 9). Next: phase 3 (screens).
+Phases 1 to 3 done. Phase 2 (shell): the desktop orb in four states above the taskbar (hidden while
+a full-screen app is in front), tray, single instance, start with Windows (packaged builds only;
+end-to-end check in phase 9). Phase 3 (screens): welcome, five setup steps and Done, then Home,
+Skills, Memory and Settings. Choices are saved in `settings.json` and `memory.json` (userData),
+API keys encrypted with safeStorage in `keys/`. Setup resumes where it stopped and never repeats.
+The orb's look settings and Start with Windows take effect now; the desktop orb hides while the
+main window is open. Typed requests, skills and listening are not wired yet. Next: phase 4
+(skills).
 
 Commands: `pnpm dev` (run the app), `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`,
 `pnpm format`. Node 24 (see `.nvmrc`), pnpm 12.

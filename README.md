@@ -19,8 +19,9 @@
 
 ## Status
 
-**Early build.** Phase 1 (project setup) is done: `pnpm dev` opens an empty Peb window. Next is
-phase 2 (the orb, tray and startup). Follow along in [docs/build-plan.md](docs/build-plan.md).
+**Early build.** Phases 1 to 3 are done: the orb sits above the taskbar, and the main window has
+the setup flow and the Home, Skills, Memory and Settings tabs, with your choices saved on this
+computer. Peb can't act on requests yet; skills come next (phase 4). Follow along in [docs/build-plan.md](docs/build-plan.md).
 
 The screenshots below are the approved designs from the
 [brand essentials](docs/brand/Peb-Brand-Essentials.html), not a running app yet.

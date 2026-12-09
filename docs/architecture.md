@@ -1,6 +1,6 @@
 # Architecture
 
-Plain-words description of how Peb fits together. No code exists yet.
+Plain-words description of how Peb fits together.
 
 ## The big picture
 
@@ -11,13 +11,28 @@ Peb is an Electron app written in TypeScript. It has one main process and two wi
 - **Orb window** (`src/orb/`): a small transparent, frameless, always-on-top window at the bottom
   center of the screen, just above the taskbar. It shows Peb in one of four states (idle,
   listening, working, done) and a glass pill with the user's words while listening.
-- **Main app window** (`src/app/`, React + Vite): opens only when asked for. First run shows a
-  welcome screen and five setup steps (About you, Brain and ears, Skills, Look and feel,
-  Permissions). After that it has four tabs: Home, Skills, Memory, Settings.
+- **Main app window** (`src/app/`, React + Vite): opens by itself until setup is finished, then
+  only when asked for (tray, orb click, launching Peb again). First run shows a welcome screen and
+  five setup steps (About you, Brain and ears, Skills, Look and feel, Permissions); the current
+  step is saved, so closing part way resumes there. After that it has four tabs: Home, Skills,
+  Memory, Settings. No router: the saved setup state and one tab value decide what shows. While
+  the window is on screen the desktop orb fades out, so there is only ever one Peb in view.
 - **Preload** (`src/preload/`): the only bridge between the windows and the main process. One
   preload per window (`app.ts`, `orb.ts`), built as CommonJS because the renderers are sandboxed.
   Each exposes a small typed API as `window.peb` (types in `src/shared/bridge.ts`); main checks
   every value a window sends before acting on it.
+- **Saved data** (main process only): `settings.json` (every choice from setup and Settings) and
+  `memory.json` (profile, named folders, learned items) in Electron's userData folder. Types,
+  defaults and validators live in `src/shared/settings.ts` and `src/shared/memory.ts`; every
+  update from the window is validated whole and rejected if anything is wrong (never fixed up).
+  Missing or corrupt files load the defaults; writes go to a temp file and are renamed over the
+  old one. The window's bridge (`src/main/app-ipc.ts`) answers only the main window.
+- **API keys:** `keys/<provider>.bin`, encrypted with Electron safeStorage. The window can set,
+  clear or ask whether a key exists; it can never read one back. If the OS cannot encrypt, the key
+  is refused rather than stored in plain text.
+- **Orb visibility:** the desktop orb hides for any of three reasons (a full-screen app, the main
+  window open, "When idle: Hide" while idle) and shows again when none apply
+  (`src/main/orb-presence.ts`).
 - **Full-screen apps:** main asks Windows every second (`SHQueryUserNotificationState` through
   koffi) whether a full-screen app, game or presentation is in front, and fades the orb out until
   it is not.

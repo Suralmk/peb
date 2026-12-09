@@ -87,7 +87,8 @@ button, at most one text link.
   map, orb position/size/glow/idle, start with Windows, notifications, learn, shortcut, setup
   `{ completed, step }`).
 - `<userData>/memory.json` — profile (name, editor, browser), folders `[{ name, path }]`,
-  learned items (empty for now), keep learning.
+  learned items (empty for now). "Keep learning" in Memory is the same choice as "Learn from what
+  I do" and is stored once, as `learn` in settings.
 - API keys: `<userData>/keys/<provider>.bin`, encrypted with Electron `safeStorage`. The renderer
   can set or clear a key and ask whether one exists; it can never read one back. Never logged.
 - Types, defaults and validators in `src/shared/settings.ts` and `src/shared/memory.ts`. Main
