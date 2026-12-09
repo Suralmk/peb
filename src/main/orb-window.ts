@@ -3,6 +3,7 @@ import { IPC } from "../shared/ipc";
 import type { OrbState } from "../shared/orb";
 import type { OrbLook } from "../shared/settings";
 import { computeOrbBounds } from "./orb-bounds";
+import { createHoverTracker, parseHitArea } from "./orb-hover";
 import { createOrbVisibility } from "./orb-visibility";
 import { loadRendererPage, preloadPath } from "./renderer-page";
 import { createOrbWindowOptions } from "./window-options";
@@ -21,6 +22,23 @@ export function createOrbWindow(o: {
   const window = new BrowserWindow(createOrbWindowOptions(preloadPath("orb")));
   let state = o.initialState;
   let look = o.initialLook;
+  const hover = createHoverTracker({
+    cursor: () => screen.getCursorScreenPoint(),
+    windowBounds: () => window.getBounds(),
+    setInteractive: (interactive) => {
+      if (window.isDestroyed()) return;
+      if (interactive) window.setIgnoreMouseEvents(false);
+      else passClicksThrough();
+    },
+    every: (fn, ms) => {
+      const timer = setInterval(fn, ms);
+      return () => {
+        clearInterval(timer);
+      };
+    },
+  });
+  window.on("closed", hover.stop);
+
   const visibility = createOrbVisibility({
     hide: () => {
       if (!window.isDestroyed()) window.hide();
@@ -30,7 +48,7 @@ export function createOrbWindow(o: {
     },
     sendVisible: (visible) => {
       if (window.isDestroyed()) return;
-      if (!visible) passClicksThrough();
+      if (!visible) hover.stop();
       window.webContents.send(IPC.orbVisible, visible);
     },
   });
@@ -50,10 +68,10 @@ export function createOrbWindow(o: {
   screen.on("display-removed", place);
 
   // Only messages from this window's own page are accepted, and only with valid values.
-  ipcMain.on(IPC.orbSetInteractive, (event, interactive: unknown) => {
-    if (event.sender !== window.webContents || typeof interactive !== "boolean") return;
-    if (interactive && visibility.get()) window.setIgnoreMouseEvents(false);
-    else passClicksThrough();
+  ipcMain.on(IPC.orbHover, (event, value: unknown) => {
+    const area = parseHitArea(value);
+    if (event.sender !== window.webContents || area === undefined || !visibility.get()) return;
+    hover.hover(area);
   });
   ipcMain.on(IPC.orbClick, (event) => {
     if (event.sender !== window.webContents || !visibility.get()) return;

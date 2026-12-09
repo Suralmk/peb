@@ -3,6 +3,6 @@ export const IPC = {
   orbState: "orb:state",
   orbVisible: "orb:visible",
   orbLook: "orb:look",
-  orbSetInteractive: "orb:set-interactive",
+  orbHover: "orb:hover",
   orbClick: "orb:click",
 } as const;

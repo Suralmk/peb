@@ -11,7 +11,8 @@ export type OrbBridge = {
     onState: (callback: (state: OrbState) => void) => void;
     onVisible: (callback: (visible: boolean) => void) => void;
     onLook: (callback: (look: OrbLook) => void) => void;
-    setInteractive: (interactive: boolean) => void;
+    // The mouse reached the core; `area` is the core's box in the window (CSS px).
+    hover: (area: { x: number; y: number; width: number; height: number }) => void;
     click: () => void;
   };
 };

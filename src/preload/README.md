@@ -8,6 +8,6 @@ context isolation stays on.
 - `app.ts`: the main window. Each method of `AppBridge` is one `invoke` to the main process
   (settings, memory, keys, folder picker, microphone settings, known links, close, version).
   Keys can be set, cleared and checked, never read back.
-- `orb.ts`: `onState`, `onVisible`, `onLook`, `setInteractive`, `click`.
+- `orb.ts`: `onState`, `onVisible`, `onLook`, `hover`, `click`.
 
 Each renderer reads the bridge through its own typed accessor (`src/app/peb.ts`, `src/orb/peb.ts`).

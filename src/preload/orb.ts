@@ -21,8 +21,8 @@ const bridge: OrbBridge = {
         if (isOrbLook(look)) callback(look);
       });
     },
-    setInteractive: (interactive) => {
-      ipcRenderer.send(IPC.orbSetInteractive, interactive);
+    hover: (area) => {
+      ipcRenderer.send(IPC.orbHover, area);
     },
     click: () => {
       ipcRenderer.send(IPC.orbClick);
