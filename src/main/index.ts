@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { app } from "electron";
 import { showAppWindow } from "./app-window";
-import { readLocalState, writeLocalState } from "./local-state";
+import { readLocalState, saveLocalStateSafely } from "./local-state";
 import { createOrbStateController } from "./orb-state";
 import { createOrbWindow } from "./orb-window";
 import { queryUserNotificationState } from "./os/fullscreen";
@@ -19,7 +19,11 @@ function start(): void {
       app.setLoginItemSettings({ openAtLogin });
     },
   });
-  if (next !== saved) writeLocalState(stateFile, next);
+  if (next !== saved) {
+    saveLocalStateSafely(stateFile, next, (error) => {
+      console.error("Peb could not save its state file", error);
+    });
+  }
 
   const tray: { current?: PebTray } = {};
   const orbWindow = createOrbWindow({ initialState: "idle", onClick: showAppWindow });
@@ -53,5 +57,12 @@ if (!app.requestSingleInstanceLock()) {
   app.on("second-instance", showAppWindow);
   // Peb lives in the tray: closing the main window never quits. Only "Quit Peb" does.
   app.on("window-all-closed", () => undefined);
-  void app.whenReady().then(start);
+  app
+    .whenReady()
+    .then(start)
+    .catch((error: unknown) => {
+      // Never leave a silent process behind: without the orb and tray there is no way to quit.
+      console.error("Peb could not start", error);
+      app.exit(1);
+    });
 }

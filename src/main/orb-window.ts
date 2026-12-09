@@ -2,6 +2,7 @@ import { BrowserWindow, ipcMain, screen } from "electron";
 import { IPC } from "../shared/ipc";
 import type { OrbState } from "../shared/orb";
 import { computeOrbBounds } from "./orb-bounds";
+import { createOrbVisibility } from "./orb-visibility";
 import { loadRendererPage, preloadPath } from "./renderer-page";
 import { createOrbWindowOptions } from "./window-options";
 
@@ -13,9 +14,22 @@ export type OrbWindow = {
 export function createOrbWindow(o: { initialState: OrbState; onClick: () => void }): OrbWindow {
   const window = new BrowserWindow(createOrbWindowOptions(preloadPath("orb")));
   let state = o.initialState;
-  let visible = true;
+  const visibility = createOrbVisibility({
+    hide: () => {
+      if (!window.isDestroyed()) window.hide();
+    },
+    showInactive: () => {
+      if (!window.isDestroyed()) window.showInactive();
+    },
+    sendVisible: (visible) => {
+      if (window.isDestroyed()) return;
+      if (!visible) passClicksThrough();
+      window.webContents.send(IPC.orbVisible, visible);
+    },
+  });
 
   const place = (): void => {
+    if (window.isDestroyed()) return;
     window.setBounds(computeOrbBounds(screen.getPrimaryDisplay().workArea));
   };
   const passClicksThrough = (): void => {
@@ -31,11 +45,11 @@ export function createOrbWindow(o: { initialState: OrbState; onClick: () => void
   // Only messages from this window's own page are accepted, and only with valid values.
   ipcMain.on(IPC.orbSetInteractive, (event, interactive: unknown) => {
     if (event.sender !== window.webContents || typeof interactive !== "boolean") return;
-    if (interactive && visible) window.setIgnoreMouseEvents(false);
+    if (interactive && visibility.get()) window.setIgnoreMouseEvents(false);
     else passClicksThrough();
   });
   ipcMain.on(IPC.orbClick, (event) => {
-    if (event.sender !== window.webContents || !visible) return;
+    if (event.sender !== window.webContents || !visibility.get()) return;
     o.onClick();
   });
 
@@ -45,7 +59,7 @@ export function createOrbWindow(o: { initialState: OrbState; onClick: () => void
   });
   window.webContents.on("did-finish-load", () => {
     window.webContents.send(IPC.orbState, state);
-    window.webContents.send(IPC.orbVisible, visible);
+    window.webContents.send(IPC.orbVisible, visibility.get());
   });
   window.once("ready-to-show", () => {
     window.showInactive();
@@ -58,11 +72,6 @@ export function createOrbWindow(o: { initialState: OrbState; onClick: () => void
       state = next;
       if (!window.isDestroyed()) window.webContents.send(IPC.orbState, next);
     },
-    setVisible: (next) => {
-      visible = next;
-      if (window.isDestroyed()) return;
-      if (!next) passClicksThrough();
-      window.webContents.send(IPC.orbVisible, next);
-    },
+    setVisible: visibility.set,
   };
 }

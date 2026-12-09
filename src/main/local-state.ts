@@ -27,3 +27,18 @@ export function writeLocalState(file: string, state: LocalState): void {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify(state, null, 2));
 }
+
+// Startup must never stop because this small file cannot be saved (locked or full disk).
+export function saveLocalStateSafely(
+  file: string,
+  state: LocalState,
+  onError: (error: unknown) => void,
+): boolean {
+  try {
+    writeLocalState(file, state);
+    return true;
+  } catch (error) {
+    onError(error);
+    return false;
+  }
+}

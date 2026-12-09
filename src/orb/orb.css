@@ -32,6 +32,11 @@ body {
   opacity: 0;
 }
 
+/* Nothing keeps drawing while the orb is hidden for a full-screen app. */
+.orb[data-visible="false"] * {
+  animation-play-state: paused !important;
+}
+
 /* Grows 1.3x while listening, from the bottom so the ribbons stay on the taskbar. */
 .orb__body {
   position: absolute;
