@@ -23,7 +23,11 @@ export async function runSkill(request: unknown, deps: EngineDeps): Promise<Skil
   }
 
   const parsed = skill.params.parse(request["params"]);
-  if (!parsed.ok) return failed(`I couldn't do that: ${parsed.error}.`);
+  if (!parsed.ok) {
+    // The schema's reason names parameters and limits; it is for developers, not the user.
+    console.error(`Skill ${skill.name} refused its parameters: ${parsed.error}`);
+    return failed("I couldn't do that. Try saying it a shorter or simpler way.");
+  }
 
   try {
     return await skill.run(parsed.value as never, deps.ctx);

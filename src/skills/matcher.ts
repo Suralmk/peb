@@ -32,7 +32,21 @@ const EDITOR_PATTERN = Object.keys(EDITORS)
   .sort((a, b) => b.length - a.length)
   .join("|");
 
-const LINK = /^(https?:\/\/\S+|[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?)$/i;
+// A target is a link when it says so (http://, https://, www.) or is a bare domain ending in a
+// common web ending typed in lowercase. "Paint.NET", "node.js" and "notes.txt" stay app names.
+const EXPLICIT_LINK = /^(https?:\/\/|www\.)\S+$/i;
+const BARE_DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.([a-z]{2,})(\/\S*)?$/i;
+const WEB_ENDINGS = new Set(
+  "com org net io dev app ai co edu gov info me tv gg xyz so sh fm ly us uk de fr ca au in et".split(
+    " ",
+  ),
+);
+
+function isLink(target: string): boolean {
+  if (EXPLICIT_LINK.test(target)) return true;
+  const ending = BARE_DOMAIN.exec(target)?.[2];
+  return ending !== undefined && WEB_ENDINGS.has(ending);
+}
 
 function clean(text: string): string {
   return text
@@ -91,7 +105,7 @@ export function matchPhrase(text: string, folders: readonly string[]): SkillRequ
   const verb = m[1].toLowerCase();
   const target = m[2].trim();
 
-  if (LINK.test(target)) return { skill: "open-link", params: { url: target } };
+  if (isLink(target)) return { skill: "open-link", params: { url: target } };
   if (verb.startsWith("go") || verb === "visit") return undefined;
 
   const folder = folderName(target, folders);

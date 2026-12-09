@@ -56,8 +56,11 @@ describe("runSkill", () => {
   it("rejects invalid parameters with a plain message and does not run", async () => {
     const before = ran.length;
     const result = await runSkill({ skill: "echo", params: { word: "", extra: 1 } }, deps());
-    expect(result.ok).toBe(false);
-    expect(result.message).toMatch(/^I couldn't do that:/);
+    // Plain words only: no parameter names or limits in front of the user.
+    expect(result).toEqual({
+      ok: false,
+      message: "I couldn't do that. Try saying it a shorter or simpler way.",
+    });
     expect(ran.length).toBe(before);
   });
 

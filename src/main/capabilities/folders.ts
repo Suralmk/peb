@@ -19,8 +19,9 @@ async function realFolder(path: string): Promise<string | undefined> {
 }
 
 // Finds a folder by name: the user's saved folders (Memory) first, then known folders such as
-// Downloads. Peb opens a folder only if its real path (after junctions and links) is inside the
-// user's home folder or inside a folder the user saved.
+// Downloads. The request only ever picks a name from these two lists. Peb opens a folder only if
+// its real path (after junctions and links) is inside the user's home folder, a folder the user
+// saved, or a known folder where Windows keeps it (Downloads moved to D:, for example).
 export function createFolderFinder(o: {
   home: string;
   saved: () => readonly NamedFolder[];
@@ -44,6 +45,7 @@ export function createFolderFinder(o: {
       const roots = [
         await realFolder(o.home),
         ...(await Promise.all(saved.map((f) => realFolder(f.path)))),
+        ...(await Promise.all(o.known().map((f) => realFolder(f.path)))),
       ];
       const allowed = roots.some((root) => root !== undefined && isInside(real, root));
       if (!allowed) return { kind: "not-allowed", name: folder.name };

@@ -19,7 +19,7 @@ function world() {
     mkdirSync(dir, { recursive: true });
   }
   writeFileSync(join(home, "notes.txt"), "x");
-  // A known folder that is really a junction to somewhere outside home.
+  // A known folder that really lives outside home (moved to another drive, for example).
   symlinkSync(outside, join(home, "Videos"), "junction");
   return { root, home, outside };
 }
@@ -56,9 +56,10 @@ describe("createFolderFinder", () => {
     expect(result.kind === "one" && result.item.path).toBe(mine.path);
   });
 
-  it("refuses a known folder that leads outside home through a junction", async () => {
+  it("opens a known folder that Windows keeps outside home (a moved Downloads or Videos)", async () => {
     const w = world();
-    expect(await finder(w, []).find("videos")).toEqual({ kind: "not-allowed", name: "Videos" });
+    const result = await finder(w, []).find("videos");
+    expect(result.kind === "one" && result.item.name).toBe("Videos");
   });
 
   it("says when a folder no longer exists", async () => {

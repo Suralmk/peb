@@ -53,6 +53,20 @@ describe("matchPhrase", () => {
     });
   });
 
+  it("treats names with a dot as apps unless they look like a web address", () => {
+    expect(m("open Paint.NET")).toEqual({ skill: "open-app", params: { app: "Paint.NET" } });
+    expect(m("open node.js")).toEqual({ skill: "open-app", params: { app: "node.js" } });
+    expect(m("open notes.txt")).toEqual({ skill: "open-app", params: { app: "notes.txt" } });
+    expect(m("open www.example.xyz")).toEqual({
+      skill: "open-link",
+      params: { url: "www.example.xyz" },
+    });
+    expect(m("open news.bbc.co.uk")).toEqual({
+      skill: "open-link",
+      params: { url: "news.bbc.co.uk" },
+    });
+  });
+
   it("searches", () => {
     expect(m("search YouTube for lo-fi beats")).toEqual({
       skill: "web-search",
