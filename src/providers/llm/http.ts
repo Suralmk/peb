@@ -10,7 +10,8 @@ export async function postJson(
   headers: Record<string, string>,
   body: unknown,
   signal: AbortSignal,
-  statusError: (status: number) => BrainError = defaultStatusError,
+  // Maps a failed status to a kind. The body text is for matching only; it is never logged.
+  statusError: (status: number, bodyText: string) => BrainError = defaultStatusError,
 ): Promise<PostResult> {
   let response: Response;
   try {
@@ -21,17 +22,24 @@ export async function postJson(
       signal,
     });
   } catch {
-    return { ok: false, error: "unreachable" };
+    // The time limit aborts the request; that is "slow", not "can't reach".
+    return { ok: false, error: signal.aborted ? "slow" : "unreachable" };
   }
   if (!response.ok) {
     console.error(`Brain request failed with status ${String(response.status)}`);
-    return { ok: false, error: statusError(response.status) };
+    let bodyText = "";
+    try {
+      bodyText = await response.text();
+    } catch {
+      // Unreadable body: the status alone decides.
+    }
+    return { ok: false, error: statusError(response.status, bodyText) };
   }
   try {
     const parsed: unknown = await response.json();
     return { ok: true, body: parsed };
   } catch {
-    return { ok: false, error: "failed" };
+    return { ok: false, error: signal.aborted ? "slow" : "failed" };
   }
 }
 

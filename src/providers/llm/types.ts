@@ -7,7 +7,7 @@ export type ToolSpec = {
   parameters: Record<string, unknown>;
 };
 
-export type BrainError = "auth" | "busy" | "missing-model" | "unreachable" | "failed";
+export type BrainError = "auth" | "busy" | "missing-model" | "unreachable" | "slow" | "failed";
 
 export type BrainReply =
   | { kind: "call"; name: string; args: unknown }

@@ -117,3 +117,18 @@ describe("createAssistant", () => {
     );
   });
 });
+
+describe("slow brains", () => {
+  it("says the brain took too long, not that it can't be reached", async () => {
+    expect(
+      (await setup({ kind: "error", error: "slow" }, "anthropic").assistant.ask("tell me a joke"))
+        .message,
+    ).toBe("Anthropic took too long to answer. Try again.");
+    expect(
+      (await setup({ kind: "error", error: "slow" }, "ollama").assistant.ask("tell me a joke"))
+        .message,
+    ).toBe(
+      "Ollama took too long to answer. It may still be starting up, so try again in a moment.",
+    );
+  });
+});

@@ -31,6 +31,8 @@ export const openai: LlmProvider = async ({ text, tools, key, fetch, signal }) =
   if (!result.ok) return { kind: "error", error: result.error };
 
   const body = isRecord(result.body) ? result.body : {};
+  // Cut off before finishing: a failure, so the phrase matcher can try.
+  if (body["status"] === "incomplete") return { kind: "error", error: "failed" };
   const calls = arrayOf(body["output"]).filter(
     (item): item is Record<string, unknown> => isRecord(item) && item["type"] === "function_call",
   );

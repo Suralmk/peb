@@ -35,6 +35,10 @@ export const anthropic: LlmProvider = async ({ text, tools, key, fetch, signal }
 
   const body = isRecord(result.body) ? result.body : {};
   if (body["stop_reason"] === "refusal") return { kind: "text" };
+  // Cut off (thinking used the budget) or paused: a failure, so the phrase matcher can try.
+  if (body["stop_reason"] === "max_tokens" || body["stop_reason"] === "pause_turn") {
+    return { kind: "error", error: "failed" };
+  }
   const calls = arrayOf(body["content"])
     .filter((b): b is Record<string, unknown> => isRecord(b) && b["type"] === "tool_use")
     .map((b) => ({ name: b["name"], args: b["input"] }));

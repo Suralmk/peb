@@ -4,6 +4,11 @@ import type { BrainProvider } from "../shared/settings";
 import type { AnySkill } from "../skills/skill";
 
 export const BRAIN_TIMEOUT_MS = 15_000;
+// A local model may first have to load into memory.
+const OLLAMA_TIMEOUT_MS = 45_000;
+
+export const brainTimeoutFor = (provider: BrainProvider): number =>
+  provider === "ollama" ? OLLAMA_TIMEOUT_MS : BRAIN_TIMEOUT_MS;
 
 export type BrainChoice =
   | { kind: "request"; request: { skill: string; params: unknown } }
@@ -51,7 +56,7 @@ export function createBrain(o: {
         tools: skills.map(toolFor),
         key,
         fetch: o.fetch,
-        signal: AbortSignal.timeout(o.timeoutMs ?? BRAIN_TIMEOUT_MS),
+        signal: AbortSignal.timeout(o.timeoutMs ?? brainTimeoutFor(provider)),
       });
       if (reply.kind !== "call") return reply;
       // Unknown names pass through unchanged; the engine refuses them.

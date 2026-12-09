@@ -1,5 +1,5 @@
 import { isRecord } from "../../shared/validate";
-import { arrayOf, oneCall, postJson } from "./http";
+import { arrayOf, defaultStatusError, oneCall, postJson } from "./http";
 import { INSTRUCTIONS, type LlmProvider } from "./types";
 
 export const GEMINI_MODEL = "gemini-3.6-flash";
@@ -25,11 +25,18 @@ export const gemini: LlmProvider = async ({ text, tools, key, fetch, signal }) =
       toolConfig: { functionCallingConfig: { mode: "AUTO" } },
     },
     signal,
+    // Google answers an invalid key with 400 and the reason API_KEY_INVALID.
+    (status, bodyText) =>
+      status === 400 && bodyText.includes("API_KEY_INVALID") ? "auth" : defaultStatusError(status),
   );
   if (!result.ok) return { kind: "error", error: result.error };
 
   const body = isRecord(result.body) ? result.body : {};
   const [candidate] = arrayOf(body["candidates"]);
+  // Cut off before finishing: a failure, so the phrase matcher can try.
+  if (isRecord(candidate) && candidate["finishReason"] === "MAX_TOKENS") {
+    return { kind: "error", error: "failed" };
+  }
   const content = isRecord(candidate) ? candidate["content"] : undefined;
   const parts = isRecord(content) ? arrayOf(content["parts"]) : [];
   const calls = parts

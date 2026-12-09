@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBrain } from "../../src/main/brain";
+import { brainTimeoutFor, createBrain } from "../../src/main/brain";
 import type { LlmProvider, ProviderInput, BrainReply } from "../../src/providers/llm/types";
 import type { BrainProvider } from "../../src/shared/settings";
 import { SKILLS } from "../../src/skills/registry";
@@ -106,5 +106,12 @@ describe("createBrain", () => {
       timeoutMs: 20,
     });
     expect(await brain.choose("x")).toEqual({ kind: "error", error: "unreachable" });
+  });
+});
+
+describe("time limits", () => {
+  it("gives Ollama longer than cloud providers, since local models load first", () => {
+    expect(brainTimeoutFor("ollama")).toBeGreaterThan(brainTimeoutFor("openai"));
+    expect(brainTimeoutFor("openai")).toBe(15_000);
   });
 });

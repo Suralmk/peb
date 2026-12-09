@@ -307,3 +307,45 @@ describe("errors", () => {
     expect(JSON.stringify([reply, reply2, logged])).not.toContain(KEY);
   });
 });
+
+describe("review fixes", () => {
+  it.each(PROVIDERS)("%s: a timeout says 'slow', not 'unreachable'", async (id) => {
+    const controller = new AbortController();
+    const hanging = ((_url: unknown, init?: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("The operation timed out.", "TimeoutError"));
+        });
+      })) as typeof fetch;
+    const pending = LLM_PROVIDERS[id]({ ...input(hanging), signal: controller.signal });
+    controller.abort();
+    expect(await pending).toEqual({ kind: "error", error: "slow" });
+  });
+
+  it("Gemini: a 400 for an invalid key is an auth problem", async () => {
+    const bad = {
+      error: { code: 400, status: "INVALID_ARGUMENT", details: [{ reason: "API_KEY_INVALID" }] },
+    };
+    expect(await LLM_PROVIDERS.gemini(input(fakeFetch(400, bad).fetch))).toEqual({
+      kind: "error",
+      error: "auth",
+    });
+    const other = { error: { code: 400, status: "INVALID_ARGUMENT", message: "bad schema" } };
+    expect(await LLM_PROVIDERS.gemini(input(fakeFetch(400, other).fetch))).toEqual({
+      kind: "error",
+      error: "failed",
+    });
+  });
+
+  it("a cut-off answer is a failure, not 'no skill fits'", async () => {
+    const cut = async (id: BrainProvider, body: unknown) =>
+      LLM_PROVIDERS[id](input(fakeFetch(200, body).fetch));
+    const failure = { kind: "error", error: "failed" };
+    expect(await cut("anthropic", { stop_reason: "max_tokens", content: [] })).toEqual(failure);
+    expect(await cut("anthropic", { stop_reason: "pause_turn", content: [] })).toEqual(failure);
+    expect(await cut("openai", { status: "incomplete", output: [] })).toEqual(failure);
+    expect(
+      await cut("gemini", { candidates: [{ finishReason: "MAX_TOKENS", content: { parts: [] } }] }),
+    ).toEqual(failure);
+  });
+});

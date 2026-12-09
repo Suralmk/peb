@@ -21,6 +21,10 @@ function brainProblem(choice: BrainChoice, provider: BrainProvider): string {
       return provider === "ollama"
         ? "I couldn't reach Ollama. Make sure it's running, then try again."
         : `I couldn't reach ${name}. Check your connection and try again.`;
+    case "slow":
+      return provider === "ollama"
+        ? "Ollama took too long to answer. It may still be starting up, so try again in a moment."
+        : `${name} took too long to answer. Try again.`;
     case "failed":
       return `${name} didn't give me an answer I can use. Try again.`;
   }
