@@ -77,6 +77,17 @@ const checkSettings: Check = shape({
   setup: shape({ completed: bool, step: intRange(0, LAST_SETUP_STEP) }),
 });
 
+const checkOrbLook: Check = shape({
+  position: oneOf(ORB_POSITIONS),
+  size: oneOf(ORB_SIZES),
+  glow: oneOf(ORB_GLOWS),
+  idle: oneOf(ORB_IDLES),
+});
+
+export function isOrbLook(value: unknown): value is OrbLook {
+  return checkOrbLook(value, "orb") === undefined;
+}
+
 export function validateSettings(value: unknown): Result<Settings> {
   const error = checkSettings(value, "settings");
   return error === undefined ? ok(value as Settings) : fail(error);

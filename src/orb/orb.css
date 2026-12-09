@@ -37,16 +37,51 @@ body {
   animation-play-state: paused !important;
 }
 
-/* Grows 1.3x while listening, from the bottom so the ribbons stay on the taskbar. */
+/*
+  Size (Small, Medium, Large) scales the same artwork; listening grows it 1.3x. Both scale from
+  the bottom so the ribbons stay on the taskbar.
+*/
+.orb {
+  --orb-size: 1;
+  --orb-listen: 1;
+  --orb-glow: 1;
+  --orb-idle-opacity: 1;
+}
+
+.orb[data-size="small"] {
+  --orb-size: 0.8;
+}
+
+.orb[data-size="large"] {
+  --orb-size: 1.25;
+}
+
+.orb[data-state="listening"] {
+  --orb-listen: 1.3;
+}
+
+.orb[data-glow="soft"] {
+  --orb-glow: 0.6;
+}
+
+.orb[data-glow="bright"] {
+  --orb-glow: 1.3;
+}
+
+/* When idle: Fade dims the waiting orb. (Hide is handled by the main process.) */
+.orb[data-idle="fade"][data-state="idle"] {
+  --orb-idle-opacity: 0.45;
+}
+
 .orb__body {
   position: absolute;
   inset: 0;
   transform-origin: 50% 100%;
-  transition: transform var(--orb-ease);
-}
-
-.orb[data-state="listening"] .orb__body {
-  transform: scale(1.3);
+  transform: scale(calc(var(--orb-size) * var(--orb-listen)));
+  opacity: var(--orb-idle-opacity);
+  transition:
+    transform var(--orb-ease),
+    opacity var(--orb-ease);
 }
 
 .orb__breathe {
@@ -66,7 +101,8 @@ body {
     rgb(47 107 255 / 0.18) 45%,
     transparent 70%
   );
-  filter: blur(6px);
+  filter: blur(6px) brightness(var(--orb-glow));
+  opacity: min(1, var(--orb-glow));
   transition: opacity var(--orb-ease);
 }
 
@@ -75,6 +111,8 @@ body {
   position: absolute;
   inset: 0;
   transform: rotate(-24deg) scaleY(0.86);
+  opacity: min(1, var(--orb-glow));
+  filter: saturate(max(1, var(--orb-glow)));
   transition: opacity var(--orb-ease);
 }
 
@@ -237,7 +275,7 @@ body {
 
 .orb[data-state="idle"] .orb__ribbons,
 .orb[data-state="idle"] .orb__glow {
-  opacity: 0.8;
+  opacity: calc(0.8 * min(1, var(--orb-glow)));
 }
 
 /* Listening: eyes taller and brighter. */

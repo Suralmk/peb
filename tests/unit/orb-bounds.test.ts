@@ -33,3 +33,19 @@ describe("computeOrbBounds", () => {
     expect(computeOrbBounds({ x: 0, y: 0, width: 1281, height: 752 }).x).toBe(300);
   });
 });
+
+describe("computeOrbBounds with a position", () => {
+  const area = { x: 0, y: 0, width: 1280, height: 752 };
+
+  it("keeps the centre position as before", () => {
+    expect(computeOrbBounds(area, "center").x).toBe(300);
+  });
+
+  it("puts the orb near the left edge", () => {
+    expect(computeOrbBounds(area, "left")).toEqual({ x: -249, y: 512, width: 680, height: 240 });
+  });
+
+  it("puts the orb near the right edge", () => {
+    expect(computeOrbBounds(area, "right")).toEqual({ x: 849, y: 512, width: 680, height: 240 });
+  });
+});

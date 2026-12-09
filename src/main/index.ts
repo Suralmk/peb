@@ -2,7 +2,9 @@ import { join } from "node:path";
 import { app } from "electron";
 import { showAppWindow } from "./app-window";
 import { readLocalState, saveLocalStateSafely } from "./local-state";
+import { createOrbPresence } from "./orb-presence";
 import { createOrbStateController } from "./orb-state";
+import { DEFAULT_SETTINGS } from "../shared/settings";
 import { createOrbWindow } from "./orb-window";
 import { queryUserNotificationState } from "./os/fullscreen";
 import { createFullscreenWatcher } from "./os/fullscreen-rule";
@@ -26,7 +28,12 @@ function start(): void {
   }
 
   const tray: { current?: PebTray } = {};
-  const orbWindow = createOrbWindow({ initialState: "idle", onClick: showAppWindow });
+  const orbWindow = createOrbWindow({
+    initialState: "idle",
+    initialLook: DEFAULT_SETTINGS.orb,
+    onClick: showAppWindow,
+  });
+  const presence = createOrbPresence(orbWindow.setVisible);
   const orbState = createOrbStateController((state) => {
     orbWindow.setState(state);
     tray.current?.refresh();
@@ -42,7 +49,7 @@ function start(): void {
   });
 
   const fullscreen = createFullscreenWatcher(queryUserNotificationState, (hidden) => {
-    orbWindow.setVisible(!hidden);
+    presence.set("fullscreen", hidden);
   });
 
   app.on("before-quit", () => {

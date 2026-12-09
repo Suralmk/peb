@@ -1,12 +1,25 @@
 import type { Rectangle } from "electron";
+import type { OrbPosition } from "../shared/settings";
 
 // Wide enough for the listening pill to grow to the 640 px column (phase 6).
 export const ORB_WINDOW_SIZE = { width: 680, height: 240 } as const;
 
-// Centred in the work area, with the window's bottom on the work area's bottom (the taskbar's top).
-export function computeOrbBounds(workArea: Rectangle): Rectangle {
+// For left and right, the orb's centre sits this far from the work area edge
+// (16 px margin plus room for the largest orb's ribbons).
+export const ORB_EDGE_OFFSET = 16 + 75;
+
+// The window's bottom sits on the work area's bottom (the taskbar's top). The orb is drawn at the
+// window's horizontal centre, so the window is placed by where the orb's centre should be.
+export function computeOrbBounds(workArea: Rectangle, position: OrbPosition = "center"): Rectangle {
+  const half = ORB_WINDOW_SIZE.width / 2;
+  const x =
+    position === "left"
+      ? workArea.x + ORB_EDGE_OFFSET - half
+      : position === "right"
+        ? workArea.x + workArea.width - ORB_EDGE_OFFSET - half
+        : workArea.x + Math.floor((workArea.width - ORB_WINDOW_SIZE.width) / 2);
   return {
-    x: workArea.x + Math.floor((workArea.width - ORB_WINDOW_SIZE.width) / 2),
+    x,
     y: workArea.y + workArea.height - ORB_WINDOW_SIZE.height,
     width: ORB_WINDOW_SIZE.width,
     height: ORB_WINDOW_SIZE.height,

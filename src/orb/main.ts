@@ -7,6 +7,11 @@ if (orb === null || core === null) throw new Error("Orb markup missing");
 window.peb.orb.onState((state) => {
   orb.dataset["state"] = state;
 });
+window.peb.orb.onLook((look) => {
+  orb.dataset["size"] = look.size;
+  orb.dataset["glow"] = look.glow;
+  orb.dataset["idle"] = look.idle;
+});
 window.peb.orb.onVisible((visible) => {
   orb.dataset["visible"] = String(visible);
 });
