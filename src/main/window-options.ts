@@ -29,3 +29,11 @@ export function isAllowedNavigation(url: string, devServerUrl: string | undefine
     return false;
   }
 }
+
+// A packaged app always loads its own files, so an environment variable cannot point it elsewhere.
+export function resolveRendererUrl(
+  isPackaged: boolean,
+  devServerUrl: string | undefined,
+): string | undefined {
+  return isPackaged ? undefined : devServerUrl;
+}

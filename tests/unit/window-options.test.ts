@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createAppWindowOptions, isAllowedNavigation } from "../../src/main/window-options";
+import {
+  createAppWindowOptions,
+  isAllowedNavigation,
+  resolveRendererUrl,
+} from "../../src/main/window-options";
 
 describe("createAppWindowOptions", () => {
   const options = createAppWindowOptions("C:/peb/out/preload/index.mjs");
@@ -39,5 +43,19 @@ describe("isAllowedNavigation", () => {
 
   it("blocks invalid urls", () => {
     expect(isAllowedNavigation("not a url", "http://localhost:5173")).toBe(false);
+  });
+});
+
+describe("resolveRendererUrl", () => {
+  it("ignores the dev server variable in a packaged app", () => {
+    expect(resolveRendererUrl(true, "http://evil.example")).toBeUndefined();
+  });
+
+  it("uses the dev server in development", () => {
+    expect(resolveRendererUrl(false, "http://localhost:5173")).toBe("http://localhost:5173");
+  });
+
+  it("falls back to the built files when no dev server is set", () => {
+    expect(resolveRendererUrl(false, undefined)).toBeUndefined();
   });
 });

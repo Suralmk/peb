@@ -1,12 +1,12 @@
 import { join } from "node:path";
 import { app, BrowserWindow } from "electron";
-import { createAppWindowOptions, isAllowedNavigation } from "./window-options";
+import { createAppWindowOptions, isAllowedNavigation, resolveRendererUrl } from "./window-options";
 
 function createAppWindow(): void {
   const window = new BrowserWindow(
     createAppWindowOptions(join(import.meta.dirname, "../preload/index.cjs")),
   );
-  const devServerUrl = process.env["ELECTRON_RENDERER_URL"];
+  const devServerUrl = resolveRendererUrl(app.isPackaged, process.env["ELECTRON_RENDERER_URL"]);
 
   window.once("ready-to-show", () => {
     window.show();
