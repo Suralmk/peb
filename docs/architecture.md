@@ -74,9 +74,12 @@ and windows, Work modes (one phrase opens a saved set of apps).
 How a request runs today (phase 4):
 
 1. Home sends the typed text to the main process (`ask`).
-2. The phrase matcher (`src/skills/matcher.ts`) turns a few fixed patterns ("open X", "open X in
-   VS Code", "search YouTube for X") into `{ skill, params }`. Anything else gets a plain "I can't
-   understand that yet". In phase 5 the brain produces the same shape.
+2. The brain (`src/main/brain.ts`) sends the sentence and the enabled skills (as tools) to the
+   chosen provider (`src/providers/llm/`) and maps its one tool call back to `{ skill, params }`.
+   Nothing else about the user is sent, and results are never sent back. When no key is saved, or
+   the provider can't be reached or fails, the phrase matcher (`src/skills/matcher.ts`) handles a
+   few fixed patterns ("open X", "open X in VS Code", "search YouTube for X") instead
+   (`src/main/assistant.ts`).
 3. The engine (`src/skills/engine.ts`) checks the skill is registered and its group is switched on,
    validates the parameters against the skill's schema (unknown keys are refused), and runs it.
 4. Skills act only through capabilities (`src/main/capabilities/`): fixed programs started with

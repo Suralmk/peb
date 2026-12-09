@@ -19,10 +19,12 @@
 
 ## Status
 
-**Early build.** Phases 1 to 4 are done: the orb sits above the taskbar, the main window has the
-setup flow and the Home, Skills, Memory and Settings tabs, and you can type a request on Home:
-open an app, a folder, a folder in VS Code or Cursor, a link, or a web search. Voice and the AI
-brain come next (phases 5 and 6). Follow along in [docs/build-plan.md](docs/build-plan.md).
+**Early build.** Phases 1 to 5 are done: the orb sits above the taskbar, the main window has the
+setup flow and the Home, Skills, Memory and Settings tabs, and you can type a request on Home in
+your own words: open an app, a folder, a folder in VS Code or Cursor, a link, or a web search.
+Requests go to the AI brain you chose (OpenAI, Anthropic or Gemini with your own key, or Ollama on
+this computer); without one, Peb still understands simple phrases like "open Downloads". Voice
+comes next (phase 6). Follow along in [docs/build-plan.md](docs/build-plan.md).
 
 The screenshots below are the approved designs from the
 [brand essentials](docs/brand/Peb-Brand-Essentials.html), not a running app yet.

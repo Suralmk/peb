@@ -216,7 +216,7 @@ A task is done only when:
 
 ## 11. Current status
 
-Phases 1 to 4 done. Phase 2 (shell): the desktop orb in four states above the taskbar (hidden while
+Phases 1 to 5 done. Phase 2 (shell): the desktop orb in four states above the taskbar (hidden while
 a full-screen app is in front), tray, single instance, start with Windows (packaged builds only;
 end-to-end check in phase 9). Phase 3 (screens): welcome, five setup steps and Done, then Home,
 Skills, Memory and Settings. Choices are saved in `settings.json` and `memory.json` (userData),
@@ -227,8 +227,12 @@ enabled, parameters checked) and five skills: open-app (from `Get-StartApps`), o
 home or a saved folder), open-folder-in-editor (VS Code, Cursor), open-link (http and https only)
 and web-search (fixed sites). Typed requests on Home go through a phrase matcher
 (`src/skills/matcher.ts`) until the brain arrives; the orb shows working, then done or idle, and
-successes are listed under Recent (`activity.json`, last 50). Listening and the brain are not
-wired yet. Next: phase 5 (brain).
+successes are listed under Recent (`activity.json`, last 50). Phase 5 (brain): typed requests go
+to the chosen LLM (`src/providers/llm/`: OpenAI `gpt-6-luna`, Anthropic `claude-opus-5-5`, Gemini
+`gemini-3.6-flash`, Ollama `qwen3`; plain `fetch`, no SDKs), which may pick one enabled skill;
+`src/main/brain.ts` offers the tools, `src/main/assistant.ts` runs the choice through the engine
+and falls back to the phrase matcher when no key is saved or the provider can't be reached. Only
+the sentence and the enabled skills are sent. Listening is not wired yet. Next: phase 6 (voice).
 
 Commands: `pnpm dev` (run the app), `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`,
 `pnpm format`. Node 24 (see `.nvmrc`), pnpm 12.
