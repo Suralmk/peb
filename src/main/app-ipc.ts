@@ -1,6 +1,6 @@
 import { basename } from "node:path";
 import { isLinkId, LINKS } from "../shared/links";
-import { applyMemoryPatch, DEFAULT_MEMORY, type Memory, type NamedFolder } from "../shared/memory";
+import { applyMemoryPatch, type Memory, type NamedFolder } from "../shared/memory";
 import { fail, type Result } from "../shared/result";
 import { applySettingsPatch, isKeyProvider, type OrbLook, type Settings } from "../shared/settings";
 import type { JsonStore } from "./store/json-store";
@@ -48,10 +48,7 @@ export function createAppHandlers(d: AppHandlerDeps) {
       return next.ok ? d.memory.set(next.value) : next;
     },
 
-    memoryForgetAll: (): Memory => {
-      d.memory.reset();
-      return structuredClone(DEFAULT_MEMORY);
-    },
+    memoryForgetAll: (): Result<Memory> => d.memory.reset(),
 
     keysSet: (provider: unknown, key: unknown): Result<true> => {
       if (!isKeyProvider(provider)) return fail("unknown provider");

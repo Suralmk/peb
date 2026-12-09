@@ -52,3 +52,21 @@ describe("applySettingsPatch", () => {
     expect(applySettingsPatch(DEFAULT_SETTINGS, "orb").ok).toBe(false);
   });
 });
+
+describe("keys that exist on every object", () => {
+  it("rejects constructor, toString and __proto__ at the top level", () => {
+    expect(applySettingsPatch(DEFAULT_SETTINGS, { constructor: "x" }).ok).toBe(false);
+    expect(applySettingsPatch(DEFAULT_SETTINGS, { toString: "x" }).ok).toBe(false);
+    expect(applySettingsPatch(DEFAULT_SETTINGS, JSON.parse('{"__proto__":{"a":1}}')).ok).toBe(
+      false,
+    );
+  });
+
+  it("rejects them inside nested objects", () => {
+    expect(applySettingsPatch(DEFAULT_SETTINGS, { orb: { toString: "x" } }).ok).toBe(false);
+    expect(
+      applySettingsPatch(DEFAULT_SETTINGS, { skills: JSON.parse('{"__proto__":true}') as unknown })
+        .ok,
+    ).toBe(false);
+  });
+});

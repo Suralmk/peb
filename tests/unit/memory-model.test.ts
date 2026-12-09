@@ -50,3 +50,13 @@ describe("applyMemoryPatch", () => {
     expect(result.ok && result.value.folders).toEqual([folder("portfolio")]);
   });
 });
+
+describe("keys that exist on every object", () => {
+  it("rejects them at the top level, in the profile and in list items", () => {
+    expect(applyMemoryPatch(DEFAULT_MEMORY, { hasOwnProperty: 1 }).ok).toBe(false);
+    expect(applyMemoryPatch(DEFAULT_MEMORY, { profile: { valueOf: [1, 2] } }).ok).toBe(false);
+    expect(
+      applyMemoryPatch(DEFAULT_MEMORY, { folders: [{ ...folder("a"), constructor: "x" }] }).ok,
+    ).toBe(false);
+  });
+});

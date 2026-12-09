@@ -17,7 +17,7 @@ type Store = {
   memory: Memory;
   updateSettings: (patch: object) => Promise<Result<Settings>>;
   updateMemory: (patch: object) => Promise<Result<Memory>>;
-  forgetEverything: () => Promise<void>;
+  forgetEverything: () => Promise<Result<Memory>>;
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -48,7 +48,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const forgetEverything = useCallback(async () => {
-    setMemory(await peb.memoryForgetAll());
+    const result = await peb.memoryForgetAll();
+    if (result.ok) setMemory(result.value);
+    return result;
   }, []);
 
   const value = useMemo(

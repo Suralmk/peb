@@ -34,7 +34,9 @@ export const shape =
   (checks: Record<string, Check>): Check =>
   (v, p) => {
     if (!isRecord(v)) return `${p} must be an object`;
-    for (const key of Object.keys(v)) if (!(key in checks)) return `${p}.${key} is not allowed`;
+    // Own keys only: `in` would also accept constructor, toString, __proto__ and friends.
+    for (const key of Object.keys(v))
+      if (!Object.hasOwn(checks, key)) return `${p}.${key} is not allowed`;
     for (const [key, check] of Object.entries(checks)) {
       const error = check(v[key], `${p}.${key}`);
       if (error !== undefined) return error;

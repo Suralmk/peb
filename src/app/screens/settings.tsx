@@ -3,6 +3,7 @@ import { Button } from "../components/button";
 import { GlassCard, SectionLabel, SettingsRow } from "../components/cards";
 import { Screen } from "../components/layout";
 import { Switch } from "../components/switch";
+import { disclosure } from "../onboarding/disclosure";
 import { peb } from "../peb";
 import {
   BrainRow,
@@ -42,6 +43,7 @@ export function Settings() {
         <EarsRow />
         <VoiceRow />
       </GlassCard>
+      <p className="screen__note">{disclosure(settings.brain, settings.ears)}</p>
 
       <SectionLabel>Listening</SectionLabel>
       <GlassCard>

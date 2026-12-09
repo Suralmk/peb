@@ -85,7 +85,7 @@ describe("createAppHandlers", () => {
   it("forgets everything Peb knows about you", () => {
     const { handlers } = setup();
     handlers.memoryUpdate({ profile: { name: "Sami" } });
-    expect(handlers.memoryForgetAll()).toEqual(DEFAULT_MEMORY);
+    expect(handlers.memoryForgetAll()).toEqual({ ok: true, value: DEFAULT_MEMORY });
   });
 
   it("accepts a key only for providers that need one", () => {
@@ -131,5 +131,14 @@ describe("createAppHandlers", () => {
     const { handlers, calls } = setup();
     await handlers.openMicrophoneSettings();
     expect(calls.opened).toEqual(["ms-settings:privacy-microphone"]);
+  });
+});
+
+describe("forget everything", () => {
+  it("reports success with the emptied memory", () => {
+    const { handlers } = setup();
+    handlers.memoryUpdate({ profile: { name: "Sami" } });
+    const result = handlers.memoryForgetAll();
+    expect(result.ok && result.value).toEqual(DEFAULT_MEMORY);
   });
 });

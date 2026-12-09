@@ -114,6 +114,7 @@ export function Memory() {
   const { memory, settings, updateMemory, updateSettings, forgetEverything } = useStore();
   const addFolder = useAddFolder();
   const [confirming, setConfirming] = useState(false);
+  const [forgetFailed, setForgetFailed] = useState(false);
   const { profile, folders, learned } = memory;
 
   return (
@@ -252,13 +253,20 @@ export function Memory() {
               Forget everything I know about you? Your name, folders and what I've learned are
               removed from this computer. This can't be undone.
             </p>
+            {forgetFailed && (
+              <p className="confirm__text confirm__text--error" role="alert">
+                I couldn't forget everything. Something on this computer is keeping the file open.
+                Try again in a moment.
+              </p>
+            )}
             <div className="confirm__actions">
               <Button
                 variant="danger"
                 autoFocus
                 onClick={() => {
-                  void forgetEverything().then(() => {
-                    setConfirming(false);
+                  void forgetEverything().then((result) => {
+                    setForgetFailed(!result.ok);
+                    if (result.ok) setConfirming(false);
                   });
                 }}
               >
