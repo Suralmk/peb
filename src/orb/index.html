@@ -10,7 +10,30 @@
   </head>
   <body>
     <div class="orb" data-state="idle" data-visible="true">
-      <div class="orb__core"></div>
+      <div class="orb__body">
+        <div class="orb__breathe">
+          <div class="orb__glow"></div>
+          <div class="orb__ribbons">
+            <div class="orb__spin orb__spin--a">
+              <div class="orb__boost"><div class="orb__ribbon orb__ribbon--a"></div></div>
+            </div>
+            <div class="orb__spin orb__spin--b">
+              <div class="orb__boost"><div class="orb__ribbon orb__ribbon--b"></div></div>
+            </div>
+            <div class="orb__spin orb__spin--c">
+              <div class="orb__boost"><div class="orb__ribbon orb__ribbon--c"></div></div>
+            </div>
+          </div>
+          <div class="orb__core">
+            <div class="orb__eyes">
+              <span class="orb__eye"></span><span class="orb__eye"></span>
+            </div>
+            <svg class="orb__check" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12.5 L10 17.5 L19 7.5" />
+            </svg>
+          </div>
+        </div>
+      </div>
     </div>
     <script type="module" src="./main.ts"></script>
   </body>
