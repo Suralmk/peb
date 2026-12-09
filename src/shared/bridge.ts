@@ -1,5 +1,8 @@
+import type { LinkId } from "./links";
+import type { Memory, NamedFolder } from "./memory";
 import type { OrbState } from "./orb";
-import type { OrbLook } from "./settings";
+import type { Result } from "./result";
+import type { KeyProvider, OrbLook, Settings } from "./settings";
 
 // What each window can reach through its preload, as `window.peb`.
 export type OrbBridge = {
@@ -12,4 +15,38 @@ export type OrbBridge = {
   };
 };
 
-export type AppBridge = Record<string, never>;
+// Everything the main window can ask the main process for. API keys can be set, cleared and
+// checked, never read back.
+export type AppBridge = {
+  settingsGet: () => Promise<Settings>;
+  settingsUpdate: (patch: object) => Promise<Result<Settings>>;
+  memoryGet: () => Promise<Memory>;
+  memoryUpdate: (patch: object) => Promise<Result<Memory>>;
+  memoryForgetAll: () => Promise<Memory>;
+  keysSet: (provider: KeyProvider, key: string) => Promise<Result<true>>;
+  keysClear: (provider: KeyProvider) => Promise<void>;
+  keysHas: (provider: KeyProvider) => Promise<boolean>;
+  pickFolder: () => Promise<NamedFolder | null>;
+  openMicrophoneSettings: () => Promise<void>;
+  openLink: (id: LinkId) => Promise<void>;
+  closeWindow: () => Promise<void>;
+  version: () => Promise<string>;
+};
+
+export const APP_BRIDGE_METHODS = [
+  "settingsGet",
+  "settingsUpdate",
+  "memoryGet",
+  "memoryUpdate",
+  "memoryForgetAll",
+  "keysSet",
+  "keysClear",
+  "keysHas",
+  "pickFolder",
+  "openMicrophoneSettings",
+  "openLink",
+  "closeWindow",
+  "version",
+] as const satisfies readonly (keyof AppBridge)[];
+
+export const appChannel = (method: keyof AppBridge): string => `app:${method}`;

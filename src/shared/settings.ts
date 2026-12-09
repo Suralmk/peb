@@ -11,6 +11,12 @@ export const ORB_SIZES = ["small", "medium", "large"] as const;
 export const ORB_GLOWS = ["soft", "normal", "bright"] as const;
 export const ORB_IDLES = ["visible", "fade", "hide"] as const;
 
+// Cloud providers that need the user's own API key.
+export const KEY_PROVIDERS = ["openai", "anthropic", "gemini", "deepgram"] as const;
+export type KeyProvider = (typeof KEY_PROVIDERS)[number];
+export const isKeyProvider = (value: unknown): value is KeyProvider =>
+  typeof value === "string" && (KEY_PROVIDERS as readonly string[]).includes(value);
+
 export type BrainProvider = (typeof BRAIN_PROVIDERS)[number];
 export type EarsProvider = (typeof EARS_PROVIDERS)[number];
 export type OrbPosition = (typeof ORB_POSITIONS)[number];
