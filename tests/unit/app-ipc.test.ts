@@ -19,6 +19,7 @@ function setup(over: Partial<AppHandlerDeps> = {}) {
     opened: [] as string[],
     closed: 0,
     requests: [] as unknown[],
+    asked: [] as string[],
   };
   const deps: AppHandlerDeps = {
     settings: createJsonStore(join(dir, "settings.json"), DEFAULT_SETTINGS, validateSettings),
@@ -44,7 +45,10 @@ function setup(over: Partial<AppHandlerDeps> = {}) {
       calls.requests.push(request);
       return Promise.resolve({ ok: true, message: "Done." });
     },
-    folderNames: () => ["portfolio"],
+    assistantAsk: (text) => {
+      calls.asked.push(text);
+      return Promise.resolve({ ok: true, message: "Asked." });
+    },
     recentActivity: () => [
       { at: "2026-12-09T10:00:00.000Z", message: "Opened Spotify.", ok: true },
     ],
@@ -153,32 +157,28 @@ describe("forget everything", () => {
 });
 
 describe("typed requests", () => {
-  it("turns a phrase into a skill request", async () => {
+  it("hands typed text to the assistant", async () => {
     const { handlers, calls } = setup();
     expect(await handlers.ask("open my portfolio in VS Code")).toEqual({
       ok: true,
-      message: "Done.",
+      message: "Asked.",
     });
-    expect(calls.requests).toEqual([
-      { skill: "open-folder-in-editor", params: { folder: "portfolio", editor: "vscode" } },
-    ]);
+    expect(calls.asked).toEqual(["open my portfolio in VS Code"]);
   });
 
-  it("says plainly when it doesn't understand, and runs nothing", async () => {
+  it("says plainly when there is nothing to ask, and asks nothing", async () => {
     const { handlers, calls } = setup();
-    const result = await handlers.ask("what's the time");
-    expect(result.ok).toBe(false);
-    expect(result.message).toBe(
+    expect((await handlers.ask("   ")).message).toBe(
       `I can't understand that yet. Try "open Downloads" or "search YouTube for lo-fi".`,
     );
-    expect(calls.requests).toEqual([]);
+    expect(calls.asked).toEqual([]);
   });
 
   it("refuses text that is not text or is too long", async () => {
     const { handlers, calls } = setup();
     expect((await handlers.ask(42)).ok).toBe(false);
     expect((await handlers.ask("open " + "x".repeat(600))).ok).toBe(false);
-    expect(calls.requests).toEqual([]);
+    expect(calls.asked).toEqual([]);
   });
 
   it("lets developers run a skill directly, but not in an installed build", async () => {

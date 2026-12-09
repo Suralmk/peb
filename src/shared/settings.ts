@@ -18,6 +18,14 @@ export const isKeyProvider = (value: unknown): value is KeyProvider =>
   typeof value === "string" && (KEY_PROVIDERS as readonly string[]).includes(value);
 
 export type BrainProvider = (typeof BRAIN_PROVIDERS)[number];
+
+// How each brain is named to the user (setup, Settings and messages).
+export const BRAIN_PROVIDER_NAMES: Record<BrainProvider, string> = {
+  openai: "OpenAI",
+  anthropic: "Anthropic",
+  gemini: "Google Gemini",
+  ollama: "Ollama",
+};
 export type EarsProvider = (typeof EARS_PROVIDERS)[number];
 export type OrbPosition = (typeof ORB_POSITIONS)[number];
 export type OrbSize = (typeof ORB_SIZES)[number];

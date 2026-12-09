@@ -1,0 +1,62 @@
+import { LLM_PROVIDERS } from "../providers/llm/providers";
+import type { BrainError, LlmProvider, ToolSpec } from "../providers/llm/types";
+import type { BrainProvider } from "../shared/settings";
+import type { AnySkill } from "../skills/skill";
+
+export const BRAIN_TIMEOUT_MS = 15_000;
+
+export type BrainChoice =
+  | { kind: "request"; request: { skill: string; params: unknown } }
+  | { kind: "text" }
+  | { kind: "many" }
+  | { kind: "not-set-up" }
+  | { kind: "error"; error: BrainError };
+
+const toolName = (skill: string): string => skill.replaceAll("-", "_");
+
+function toolFor(skill: AnySkill): ToolSpec {
+  const examples = skill.examples.map((e) => `"${e}"`).join("; ");
+  return {
+    name: toolName(skill.name),
+    description: `${skill.description} Examples: ${examples}.`,
+    parameters: skill.params.jsonSchema(),
+  };
+}
+
+// Asks the chosen LLM which ONE enabled skill fits the sentence. Only the sentence and the enabled
+// skills are sent. The answer is untrusted: it goes to the skill engine, which checks it.
+export function createBrain(o: {
+  provider: () => BrainProvider;
+  keyFor: (provider: Exclude<BrainProvider, "ollama">) => string | undefined;
+  // The skills the user has switched on.
+  skills: () => readonly AnySkill[];
+  fetch: typeof fetch;
+  llm?: Record<BrainProvider, LlmProvider>;
+  timeoutMs?: number;
+}): { choose: (text: string) => Promise<BrainChoice> } {
+  const llm = o.llm ?? LLM_PROVIDERS;
+  return {
+    choose: async (text) => {
+      const provider = o.provider();
+      // Read per request from the encrypted store; never kept or logged.
+      const key = provider === "ollama" ? "" : o.keyFor(provider);
+      if (key === undefined || (provider !== "ollama" && key === "")) return { kind: "not-set-up" };
+
+      const skills = o.skills();
+      if (skills.length === 0) return { kind: "text" };
+      const byTool = new Map(skills.map((s) => [toolName(s.name), s.name]));
+
+      const reply = await llm[provider]({
+        text,
+        tools: skills.map(toolFor),
+        key,
+        fetch: o.fetch,
+        signal: AbortSignal.timeout(o.timeoutMs ?? BRAIN_TIMEOUT_MS),
+      });
+      if (reply.kind !== "call") return reply;
+      // Unknown names pass through unchanged; the engine refuses them.
+      const skill = byTool.get(reply.name) ?? reply.name;
+      return { kind: "request", request: { skill, params: reply.args } };
+    },
+  };
+}

@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import { createAssistant } from "../../src/main/assistant";
+import type { BrainChoice } from "../../src/main/brain";
+import type { OrbState } from "../../src/shared/orb";
+import type { BrainProvider } from "../../src/shared/settings";
+import type { Capabilities } from "../../src/skills/capabilities";
+import { runSkill } from "../../src/skills/engine";
+import { SKILLS } from "../../src/skills/registry";
+
+function setup(choice: BrainChoice, provider: BrainProvider = "openai") {
+  const launched: string[] = [];
+  const asked: string[] = [];
+  const states: OrbState[] = [];
+  const ctx: Capabilities = {
+    apps: {
+      find: (name) => Promise.resolve({ kind: "one", item: { name, appId: `id-${name}` } }),
+      launch: (app) => {
+        launched.push(app.name);
+        return Promise.resolve();
+      },
+    },
+    folders: { find: () => Promise.resolve({ kind: "none" }), open: () => Promise.resolve() },
+    editors: { preferred: () => "vscode", open: () => Promise.resolve(true) },
+    links: { open: () => Promise.resolve() },
+  };
+  const assistant = createAssistant({
+    brain: {
+      choose: (text) => {
+        asked.push(text);
+        return Promise.resolve(choice);
+      },
+    },
+    provider: () => provider,
+    folderNames: () => ["Downloads"],
+    run: (request) => runSkill(request, { registry: SKILLS, isEnabled: () => true, ctx }),
+    setOrb: (s) => states.push(s),
+  });
+  return { assistant, launched, asked, states };
+}
+
+describe("createAssistant", () => {
+  it("runs the skill the brain chose", async () => {
+    const t = setup({
+      kind: "request",
+      request: { skill: "open-app", params: { app: "Spotify" } },
+    });
+    expect(await t.assistant.ask("play some music in spotify")).toEqual({
+      ok: true,
+      message: "Opened Spotify.",
+    });
+    expect(t.launched).toEqual(["Spotify"]);
+    expect(t.states[0]).toBe("working");
+  });
+
+  it("refuses a skill that isn't registered, and runs nothing", async () => {
+    const t = setup({ kind: "request", request: { skill: "run-shell", params: { cmd: "del" } } });
+    const result = await t.assistant.ask("delete everything");
+    expect(result).toEqual({ ok: false, message: "I don't know how to do that yet." });
+    expect(t.launched).toEqual([]);
+  });
+
+  it("refuses bad parameters from the brain in plain words", async () => {
+    const t = setup({ kind: "request", request: { skill: "open-app", params: { app: 42 } } });
+    expect((await t.assistant.ask("x")).ok).toBe(false);
+    expect(t.launched).toEqual([]);
+  });
+
+  it("answers plainly when no skill fits, without trying the phrase matcher", async () => {
+    const t = setup({ kind: "text" });
+    expect(await t.assistant.ask("open the pod bay doors")).toEqual({
+      ok: false,
+      message: "I can't do that yet. You can see what I can do in Skills.",
+    });
+    expect(t.launched).toEqual([]);
+    expect(t.states.at(-1)).toBe("idle");
+  });
+
+  it("does one thing at a time", async () => {
+    expect((await setup({ kind: "many" }).assistant.ask("open a and b")).message).toBe(
+      "I can only do one thing at a time for now.",
+    );
+  });
+
+  it("uses the phrase matcher when no brain is set up", async () => {
+    const t = setup({ kind: "not-set-up" });
+    expect(await t.assistant.ask("open notepad")).toEqual({ ok: true, message: "Opened notepad." });
+    expect((await t.assistant.ask("what's the weather like")).message).toBe(
+      `I can't understand that yet. Try "open Downloads" or "search YouTube for lo-fi".`,
+    );
+  });
+
+  it("falls back to the phrase matcher when the brain can't be reached", async () => {
+    const t = setup({ kind: "error", error: "unreachable" });
+    expect((await t.assistant.ask("open notepad")).ok).toBe(true);
+    expect((await t.assistant.ask("tell me a joke")).message).toBe(
+      "I couldn't reach OpenAI. Check your connection and try again.",
+    );
+  });
+
+  it("explains brain problems in plain words when the matcher can't help either", async () => {
+    const msg = async (choice: BrainChoice, provider?: BrainProvider) =>
+      (await setup(choice, provider).assistant.ask("tell me a joke")).message;
+    expect(await msg({ kind: "error", error: "auth" }, "anthropic")).toBe(
+      "Your Anthropic key didn't work. You can change it in Settings.",
+    );
+    expect(await msg({ kind: "error", error: "busy" }, "gemini")).toBe(
+      "Google Gemini is busy right now. Try again in a moment.",
+    );
+    expect(await msg({ kind: "error", error: "unreachable" }, "ollama")).toBe(
+      "I couldn't reach Ollama. Make sure it's running, then try again.",
+    );
+    expect(await msg({ kind: "error", error: "missing-model" }, "ollama")).toBe(
+      "Ollama needs the qwen3 model first. Download it in Ollama, then try again.",
+    );
+    expect(await msg({ kind: "error", error: "failed" })).toBe(
+      "OpenAI didn't give me an answer I can use. Try again.",
+    );
+  });
+});

@@ -1,0 +1,57 @@
+import type { OrbState } from "../shared/orb";
+import { BRAIN_PROVIDER_NAMES, type BrainProvider } from "../shared/settings";
+import { matchPhrase } from "../skills/matcher";
+import { OLLAMA_MODEL } from "../providers/llm/ollama";
+import { failed, type SkillResult } from "../skills/skill";
+import type { BrainChoice } from "./brain";
+
+export const NOT_UNDERSTOOD = `I can't understand that yet. Try "open Downloads" or "search YouTube for lo-fi".`;
+
+function brainProblem(choice: BrainChoice, provider: BrainProvider): string {
+  const name = BRAIN_PROVIDER_NAMES[provider];
+  if (choice.kind !== "error") return NOT_UNDERSTOOD;
+  switch (choice.error) {
+    case "auth":
+      return `Your ${name} key didn't work. You can change it in Settings.`;
+    case "busy":
+      return `${name} is busy right now. Try again in a moment.`;
+    case "missing-model":
+      return `Ollama needs the ${OLLAMA_MODEL} model first. Download it in Ollama, then try again.`;
+    case "unreachable":
+      return provider === "ollama"
+        ? "I couldn't reach Ollama. Make sure it's running, then try again."
+        : `I couldn't reach ${name}. Check your connection and try again.`;
+    case "failed":
+      return `${name} didn't give me an answer I can use. Try again.`;
+  }
+}
+
+// One typed (later spoken) request: the brain picks a skill; the phrase matcher steps in when no
+// brain is set up or it can't help. Whatever is chosen goes through the skill engine (`run`).
+export function createAssistant(o: {
+  brain: { choose: (text: string) => Promise<BrainChoice> };
+  provider: () => BrainProvider;
+  folderNames: () => readonly string[];
+  run: (request: unknown) => Promise<SkillResult>;
+  setOrb: (state: OrbState) => void;
+}): { ask: (text: string) => Promise<SkillResult> } {
+  const answer = (message: string): SkillResult => {
+    o.setOrb("idle");
+    return failed(message);
+  };
+
+  return {
+    ask: async (text) => {
+      o.setOrb("working");
+      const choice = await o.brain.choose(text);
+      if (choice.kind === "request") return o.run(choice.request);
+      if (choice.kind === "text")
+        return answer("I can't do that yet. You can see what I can do in Skills.");
+      if (choice.kind === "many") return answer("I can only do one thing at a time for now.");
+
+      const fallback = matchPhrase(text, o.folderNames());
+      if (fallback !== undefined) return o.run(fallback);
+      return answer(brainProblem(choice, o.provider()));
+    },
+  };
+}

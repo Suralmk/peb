@@ -1,5 +1,6 @@
 import type { Choice } from "./choice";
 import type { Editor } from "../shared/memory";
+import { BRAIN_PROVIDER_NAMES } from "../shared/settings";
 import type {
   BrainProvider,
   EarsProvider,
@@ -12,10 +13,7 @@ import type {
 
 // Option wording shared by setup and Settings (Settings mirrors setup).
 export const PROVIDER_NAMES: Record<BrainProvider | EarsProvider, string> = {
-  openai: "OpenAI",
-  anthropic: "Anthropic",
-  gemini: "Google Gemini",
-  ollama: "Ollama",
+  ...BRAIN_PROVIDER_NAMES,
   "whisper-local": "Whisper",
   deepgram: "Deepgram",
 };

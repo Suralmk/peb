@@ -1,6 +1,8 @@
 import { join } from "node:path";
-import { app, dialog, safeStorage, shell } from "electron";
+import { app, dialog, net, safeStorage, shell } from "electron";
 import { createActivityLog } from "./activity";
+import { createAssistant } from "./assistant";
+import { createBrain } from "./brain";
 import { createAppHandlers } from "./app-ipc";
 import { registerAppIpc } from "./app-ipc-register";
 import { createAppWindowController } from "./app-window";
@@ -82,6 +84,25 @@ function start(): void {
     log: activity.add,
   });
 
+  // Brain: the chosen LLM picks one enabled skill; the phrase matcher steps in without it.
+  const brain = createBrain({
+    provider: () => settings.get().brain,
+    keyFor: (provider) => keys.read(provider),
+    skills: () => SKILLS.filter((s) => settings.get().skills[s.group]),
+    // Chromium's network stack, so the system proxy settings apply.
+    fetch: (input, init) => net.fetch(input instanceof URL ? input.toString() : input, init),
+  });
+  const assistant = createAssistant({
+    brain,
+    provider: () => settings.get().brain,
+    folderNames: () => [
+      ...memory.get().folders.map((f) => f.name),
+      ...KNOWN_FOLDERS.map((k) => k.name),
+    ],
+    run: skills.run,
+    setOrb: orbState.set,
+  });
+
   registerAppIpc(
     createAppHandlers({
       settings,
@@ -105,10 +126,7 @@ function start(): void {
       openExternal: (url) => shell.openExternal(url),
       closeWindow: appWindow.close,
       runRequest: skills.run,
-      folderNames: () => [
-        ...memory.get().folders.map((f) => f.name),
-        ...KNOWN_FOLDERS.map((k) => k.name),
-      ],
+      assistantAsk: assistant.ask,
       recentActivity: activity.recent,
     }),
     appWindow,
