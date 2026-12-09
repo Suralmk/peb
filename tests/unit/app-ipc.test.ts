@@ -18,6 +18,7 @@ function setup(over: Partial<AppHandlerDeps> = {}) {
     login: [] as boolean[],
     opened: [] as string[],
     closed: 0,
+    requests: [] as unknown[],
   };
   const deps: AppHandlerDeps = {
     settings: createJsonStore(join(dir, "settings.json"), DEFAULT_SETTINGS, validateSettings),
@@ -39,6 +40,14 @@ function setup(over: Partial<AppHandlerDeps> = {}) {
     closeWindow: () => {
       calls.closed += 1;
     },
+    runRequest: (request) => {
+      calls.requests.push(request);
+      return Promise.resolve({ ok: true, message: "Done." });
+    },
+    folderNames: () => ["portfolio"],
+    recentActivity: () => [
+      { at: "2026-12-09T10:00:00.000Z", message: "Opened Spotify.", ok: true },
+    ],
     ...over,
   };
   return { handlers: createAppHandlers(deps), calls, deps };
@@ -140,5 +149,48 @@ describe("forget everything", () => {
     handlers.memoryUpdate({ profile: { name: "Sami" } });
     const result = handlers.memoryForgetAll();
     expect(result.ok && result.value).toEqual(DEFAULT_MEMORY);
+  });
+});
+
+describe("typed requests", () => {
+  it("turns a phrase into a skill request", async () => {
+    const { handlers, calls } = setup();
+    expect(await handlers.ask("open my portfolio in VS Code")).toEqual({
+      ok: true,
+      message: "Done.",
+    });
+    expect(calls.requests).toEqual([
+      { skill: "open-folder-in-editor", params: { folder: "portfolio", editor: "vscode" } },
+    ]);
+  });
+
+  it("says plainly when it doesn't understand, and runs nothing", async () => {
+    const { handlers, calls } = setup();
+    const result = await handlers.ask("what's the time");
+    expect(result.ok).toBe(false);
+    expect(result.message).toBe(
+      `I can't understand that yet. Try "open Downloads" or "search YouTube for lo-fi".`,
+    );
+    expect(calls.requests).toEqual([]);
+  });
+
+  it("refuses text that is not text or is too long", async () => {
+    const { handlers, calls } = setup();
+    expect((await handlers.ask(42)).ok).toBe(false);
+    expect((await handlers.ask("open " + "x".repeat(600))).ok).toBe(false);
+    expect(calls.requests).toEqual([]);
+  });
+
+  it("lets developers run a skill directly, but not in an installed build", async () => {
+    const dev = setup({ isPackaged: false });
+    await dev.handlers.runSkill({ skill: "open-app", params: { app: "spotify" } });
+    expect(dev.calls.requests).toHaveLength(1);
+    const installed = setup({ isPackaged: true });
+    expect((await installed.handlers.runSkill({ skill: "open-app", params: {} })).ok).toBe(false);
+    expect(installed.calls.requests).toEqual([]);
+  });
+
+  it("lists recent activity", () => {
+    expect(setup().handlers.activity()).toHaveLength(1);
   });
 });

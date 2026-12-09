@@ -1,3 +1,4 @@
+import type { ActivityEntry } from "./activity";
 import type { LinkId } from "./links";
 import type { Memory, NamedFolder } from "./memory";
 import type { OrbState } from "./orb";
@@ -31,6 +32,9 @@ export type AppBridge = {
   openLink: (id: LinkId) => Promise<void>;
   closeWindow: () => Promise<void>;
   version: () => Promise<string>;
+  ask: (text: string) => Promise<{ ok: boolean; message: string }>;
+  runSkill: (request: object) => Promise<{ ok: boolean; message: string }>;
+  activity: () => Promise<ActivityEntry[]>;
 };
 
 export const APP_BRIDGE_METHODS = [
@@ -47,6 +51,9 @@ export const APP_BRIDGE_METHODS = [
   "openLink",
   "closeWindow",
   "version",
+  "ask",
+  "runSkill",
+  "activity",
 ] as const satisfies readonly (keyof AppBridge)[];
 
 export const appChannel = (method: keyof AppBridge): string => `app:${method}`;

@@ -503,3 +503,56 @@ button.suggestion:hover {
 .confirm__text--error {
   color: #ff8a8d;
 }
+
+.screen__note--error {
+  color: #ff8a8d;
+}
+
+.recent__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.recent__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  font-size: 15px;
+  color: var(--color-white);
+}
+
+.recent__item + .recent__item {
+  border-top: 1px solid rgba(160, 190, 255, 0.12);
+}
+
+.recent__icon {
+  display: grid;
+  place-items: center;
+  color: var(--color-ice);
+}
+
+.recent__icon--failed {
+  color: var(--color-haze);
+}
+
+.recent__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent__time {
+  font-size: 13px;
+  color: var(--color-haze);
+  white-space: nowrap;
+}
+
+.suggestion:disabled,
+.ask__send:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

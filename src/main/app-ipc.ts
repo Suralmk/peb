@@ -1,12 +1,18 @@
 import { basename } from "node:path";
+import type { ActivityEntry } from "../shared/activity";
 import { isLinkId, LINKS } from "../shared/links";
 import { applyMemoryPatch, type Memory, type NamedFolder } from "../shared/memory";
 import { fail, type Result } from "../shared/result";
 import { applySettingsPatch, isKeyProvider, type OrbLook, type Settings } from "../shared/settings";
+import { matchPhrase } from "../skills/matcher";
+import { failed, type SkillResult } from "../skills/skill";
 import type { JsonStore } from "./store/json-store";
 import type { KeyStore } from "./store/key-store";
 
 export const MICROPHONE_SETTINGS_URL = "ms-settings:privacy-microphone";
+export const MAX_REQUEST_LENGTH = 500;
+export const RECENT_COUNT = 5;
+const NOT_UNDERSTOOD = `I can't understand that yet. Try "open Downloads" or "search YouTube for lo-fi".`;
 
 export type AppHandlerDeps = {
   settings: JsonStore<Settings>;
@@ -19,6 +25,11 @@ export type AppHandlerDeps = {
   pickFolder: () => Promise<string | undefined>;
   openExternal: (url: string) => Promise<void>;
   closeWindow: () => void;
+  // Runs one skill request through the engine (with orb feedback and the activity log).
+  runRequest: (request: unknown) => Promise<SkillResult>;
+  // Folder names the phrase matcher treats as folders (saved and known).
+  folderNames: () => readonly string[];
+  recentActivity: (count: number) => ActivityEntry[];
 };
 
 // What the main window may ask for. Every argument arrives as `unknown` from the window and is
@@ -82,6 +93,22 @@ export function createAppHandlers(d: AppHandlerDeps) {
     },
 
     version: (): string => d.version,
+
+    // A typed request from Home: phrase matcher → engine. Until the brain exists (phase 5),
+    // text the matcher doesn't recognise is answered plainly and nothing runs.
+    ask: async (text: unknown): Promise<SkillResult> => {
+      if (typeof text !== "string" || text.trim() === "" || text.length > MAX_REQUEST_LENGTH) {
+        return failed(NOT_UNDERSTOOD);
+      }
+      const request = matchPhrase(text, d.folderNames());
+      return request === undefined ? failed(NOT_UNDERSTOOD) : d.runRequest(request);
+    },
+
+    // For developers: run `{ skill, params }` directly. Refused in installed builds.
+    runSkill: async (request: unknown): Promise<SkillResult> =>
+      d.isPackaged ? failed("That isn't available.") : d.runRequest(request),
+
+    activity: (): ActivityEntry[] => d.recentActivity(RECENT_COUNT),
   };
 }
 

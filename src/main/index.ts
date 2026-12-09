@@ -1,14 +1,17 @@
 import { join } from "node:path";
 import { app, dialog, safeStorage, shell } from "electron";
+import { createActivityLog } from "./activity";
 import { createAppHandlers } from "./app-ipc";
 import { registerAppIpc } from "./app-ipc-register";
 import { createAppWindowController } from "./app-window";
+import { createCapabilities, KNOWN_FOLDERS } from "./capabilities";
 import { readLocalState, saveLocalStateSafely } from "./local-state";
 import { createOrbPresence } from "./orb-presence";
 import { createOrbStateController } from "./orb-state";
 import { createOrbWindow } from "./orb-window";
 import { queryUserNotificationState } from "./os/fullscreen";
 import { createFullscreenWatcher } from "./os/fullscreen-rule";
+import { createSkillRunner } from "./skill-runner";
 import { initStartWithWindows } from "./startup";
 import { createJsonStore } from "./store/json-store";
 import { createKeyStore } from "./store/key-store";
@@ -16,6 +19,8 @@ import { createTray, type PebTray } from "./tray";
 import { DEFAULT_MEMORY, validateMemory } from "../shared/memory";
 import type { OrbState } from "../shared/orb";
 import { DEFAULT_SETTINGS, validateSettings, type OrbLook } from "../shared/settings";
+import { runSkill } from "../skills/engine";
+import { SKILLS } from "../skills/registry";
 
 const setLoginItem = (openAtLogin: boolean): void => {
   app.setLoginItemSettings({ openAtLogin });
@@ -62,6 +67,21 @@ function start(): void {
   });
   applyIdleHide(settings.get().orb, orbState.get());
 
+  // Skills: the engine runs only registered skills whose group is switched on.
+  const capabilities = createCapabilities(memory);
+  capabilities.warm();
+  const activity = createActivityLog(join(userData, "activity.json"));
+  const skills = createSkillRunner({
+    run: (request) =>
+      runSkill(request, {
+        registry: SKILLS,
+        isEnabled: (group) => settings.get().skills[group],
+        ctx: capabilities,
+      }),
+    setOrb: orbState.set,
+    log: activity.add,
+  });
+
   registerAppIpc(
     createAppHandlers({
       settings,
@@ -84,6 +104,12 @@ function start(): void {
       },
       openExternal: (url) => shell.openExternal(url),
       closeWindow: appWindow.close,
+      runRequest: skills.run,
+      folderNames: () => [
+        ...memory.get().folders.map((f) => f.name),
+        ...KNOWN_FOLDERS.map((k) => k.name),
+      ],
+      recentActivity: activity.recent,
     }),
     appWindow,
   );
