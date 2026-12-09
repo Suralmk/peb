@@ -14,8 +14,13 @@ Peb is an Electron app written in TypeScript. It has one main process and two wi
 - **Main app window** (`src/app/`, React + Vite): opens only when asked for. First run shows a
   welcome screen and five setup steps (About you, Brain and ears, Skills, Look and feel,
   Permissions). After that it has four tabs: Home, Skills, Memory, Settings.
-- **Preload** (`src/preload/`): the only bridge between the windows and the main process. It
-  exposes a small typed API. The windows have no direct Node or system access.
+- **Preload** (`src/preload/`): the only bridge between the windows and the main process. One
+  preload per window (`app.ts`, `orb.ts`), built as CommonJS because the renderers are sandboxed.
+  Each exposes a small typed API as `window.peb` (types in `src/shared/bridge.ts`); main checks
+  every value a window sends before acting on it.
+- **Full-screen apps:** main asks Windows every second (`SHQueryUserNotificationState` through
+  koffi) whether a full-screen app, game or presentation is in front, and fades the orb out until
+  it is not.
 
 ## How a request flows
 

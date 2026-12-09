@@ -216,8 +216,9 @@ A task is done only when:
 
 ## 11. Current status
 
-Phase 1 (project setup) done: `pnpm dev` opens an empty Night window, and type-check, lint, tests
-and build pass. Next: phase 2 (shell: orb, tray, startup).
+Phase 1 (project setup) and phase 2 (shell) done: the desktop orb in four states above the taskbar
+(hidden while a full-screen app is in front), tray, single instance, start with Windows (packaged
+builds only; end-to-end check in phase 9). Next: phase 3 (screens).
 
 Commands: `pnpm dev` (run the app), `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`,
 `pnpm format`. Node 24 (see `.nvmrc`), pnpm 12.

@@ -18,6 +18,8 @@ four visual states, the tray icon and menu, start with Windows, single instance,
 
 **Done when:** Peb starts with Windows, the orb sits above the taskbar and can be switched between
 idle, listening, working and done by hand, and the tray can open the main window and quit.
+Start with Windows applies only to packaged builds, so its end-to-end check happens with the phase 9
+installer; phase 2 covers it with a unit test.
 
 ## Phase 3: Screens
 
