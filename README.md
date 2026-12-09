@@ -19,8 +19,8 @@
 
 ## Status
 
-**Structure only, no code yet.** The brand, the architecture and the build plan are in place;
-building starts with phase 1. Follow along in [docs/build-plan.md](docs/build-plan.md).
+**Early build.** Phase 1 (project setup) is done: `pnpm dev` opens an empty Peb window. Next is
+phase 2 (the orb, tray and startup). Follow along in [docs/build-plan.md](docs/build-plan.md).
 
 The screenshots below are the approved designs from the
 [brand essentials](docs/brand/Peb-Brand-Essentials.html), not a running app yet.
@@ -98,7 +98,15 @@ When a task is done, Peb plays a short sound. Spoken replies come later.
 3. The **brain** picks one registered skill and its settings. Nothing else is allowed.
 4. Peb checks every setting, runs the skill and plays the done sound.
 
-Built with Electron and TypeScript, React and Vite for the app window, and pnpm.
+Built with Electron and TypeScript, React and Vite for the app window, and pnpm. Voice runs
+directly on your computer (no media server): the wake word is detected locally with openWakeWord.
+
+To run it from source (Node 24, pnpm):
+
+```
+pnpm install
+pnpm dev
+```
 More in [docs/architecture.md](docs/architecture.md) and the [decisions](docs/decisions/).
 
 ## Contributing

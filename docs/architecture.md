@@ -20,8 +20,9 @@ Peb is an Electron app written in TypeScript. It has one main process and two wi
 ## How a request flows
 
 1. The orb is idle and listening for the wake word "Hey Peb".
-2. On the wake word, the orb switches to listening and the **ears** (speech-to-text provider)
-   turn speech into text. The user can also type in the Home tab.
+2. On the wake word (detected on the computer with openWakeWord), the orb switches to listening
+   and the **ears** (speech-to-text provider) turn speech into text. Audio is captured in the orb
+   window and goes straight to the provider: no media server (ADR 0004). The user can also type in the Home tab.
 3. The text and the list of enabled skills go to the **brain** (LLM provider) using tool calling.
 4. The brain answers with **one registered skill and its parameters**. Nothing else is accepted.
 5. The skill engine **validates every parameter** against the skill's schema. Invalid answers are

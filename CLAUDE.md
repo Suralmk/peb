@@ -29,7 +29,7 @@ Also read `docs/architecture.md` before structural changes, and `docs/decisions/
 | `docs/decisions/` | ADRs, one file per decision, numbered `NNNN-title.md` |
 | `assets/icons/` | `Peb.ico` and PNG icons |
 | `assets/sounds/` | Done sounds |
-| `assets/fonts/` | Gidolinya, Inter, JetBrains Mono, with their licences |
+| `assets/fonts/` | Gidolinya and Cabin, with their licences (ADR 0005) |
 | `src/main/` | Electron main process: windows, tray, startup, IPC, skill execution |
 | `src/preload/` | Safe, typed bridge between main and renderers (`contextBridge`) |
 | `src/orb/` | Orb window UI and its states (idle, listening, working, done) |
@@ -79,7 +79,7 @@ Also read `docs/architecture.md` before structural changes, and `docs/decisions/
 - Glass for surfaces (cards, inputs, pills, chips). Solid Peb Blue for actions. Solid Navy `#0A1130` for open dropdown lists and as the no-blur fallback. Never stack glass in glass more than once. No glass on light backgrounds.
 - Three layers max: Night background with the glow, glass surface, solid blue action. No drop shadows on cards.
 - One glow per screen, blue only, from the bottom only. No long text over its brightest part.
-- Type: Gidolinya for headings, Inter for body and interface, JetBrains Mono uppercase for small labels. Sentence case headlines. Highlight at most one key word in blue.
+- Type (ADR 0005): Gidolinya for headings, Cabin for body, interface and small uppercase labels, and the system mono stack (`"Cascadia Mono", Consolas, monospace`) for file paths. Sentence case headlines. Highlight at most one key word in blue.
 - Gidolinya is Regular 400 only. Headings, card titles and the wordmark get a `0.022em` text stroke in `currentColor`; never bold, never synthesised bold. Size leads hierarchy: Display 96/92, H1 44/46, H2 36/42, H3 20/26 (ADR 0003).
 - Logo and icons: when the mark renders at 24 px or smaller (app icon tiles 32 px and below), drop the ribbon and enlarge the face.
 - Text contrast at least 4.5:1. On Night, use Sky or Ice for text, never Peb Blue text.
@@ -109,7 +109,7 @@ the screenshots and are approximate; tokens and the brand file win when they are
 - **Listening pill:** a pill above the orb, horizontally centred on it, about 12 px gap. About 360 x 58 px.
   Dark Night fill at high opacity (about `#0B1126` at 90 percent or more) with a 1 px pale blue
   border, because the wallpaper behind it is unknown and the text must stay readable. Left: a small
-  animated waveform in Ice. Right of it: the live words in Inter 400, about 15 px, white. Grows in
+  animated waveform in Ice. Right of it: the live words in Cabin 400, about 15 px, white. Grows in
   width with the text up to the column limit, then truncates at the start. Fades in and out over 300
   to 400 ms with the orb state.
 - **States:** idle, listening, working, done, exactly as in `orb-*.webp`. Done shows the check for
@@ -137,11 +137,11 @@ the screenshots and are approximate; tokens and the brand file win when they are
 - Window about 1280 wide. Night background `#050816` with one blue glow rising from the bottom
   edge, fixed to the window (content scrolls over it). Keep long text out of the brightest part.
 - Column 520 to 640 px, centred. Under the top bar: orb, headline (Gidolinya), one help line
-  (Inter, Ice/Haze), then the content, then the one primary button, then at most one text link
+  (Cabin, Ice/Haze), then the content, then the one primary button, then at most one text link
   (Back, Skip for now, Run setup again) centred under it.
 - **Step dots (setup):** small 6 px dots, the current step is a longer Sky pill (about 20 x 6).
 - **Tabs (app):** plain Ice text; the active tab sits in a filled dark pill (about `#152240`).
-- **Status (app):** a small Sky dot with a soft glow, then `Listening for "Hey Peb"` in Inter 13 px.
+- **Status (app):** a small Sky dot with a soft glow, then `Listening for "Hey Peb"` in Cabin 13 px.
 - **Orb size in the window:** large on Welcome, Setup done and Home (core about 120 to 160 px);
   medium on the About you step; small on other steps and the Skills, Memory and Settings tabs
   (core about 60 to 70 px).
@@ -149,16 +149,16 @@ the screenshots and are approximate; tokens and the brand file win when they are
 ### Main window: patterns
 
 - **Settings group:** one glass card holding rows separated by 1 px hairlines. Each row: title
-  (Inter 600, white) and a short description under it (Inter 400, about 12 px, Haze) on the left,
+  (Cabin 600, white) and a short description under it (Cabin 400, about 12 px, Haze) on the left,
   and the control on the right in a fixed-width column (dropdown, input, choice pills or switch).
-- **Section label** above a group: Inter 500, about 13 px, Haze, sentence case, left aligned with
+- **Section label** above a group: Cabin 500, about 13 px, Haze, sentence case, left aligned with
   the card (Memory and Settings).
 - **Toggle list:** each item is its own small glass card (14 px radius) with title, example phrase in
   quotes as the description, and a switch on the right; 8 px between cards (Skills tab, Permissions).
 - **Home:** greeting by time of day with the user's name, then a glass input ("Open my portfolio in
   VS Code") with a round Peb Blue send button inside its right end, then suggestion pills, then a
   "Recent" list: check icon, what was done, time on the right, hairline dividers, no card.
-- **Memory:** rows of label, value, `Edit` text link and a remove `x`. File paths in JetBrains Mono.
+- **Memory:** rows of label, value, `Edit` text link and a remove `x`. File paths in the mono stack.
   A "Keep learning" switch card. "Forget everything" at the end.
 - **Destructive action:** outline pill in Error `#E5484D` with Error-tinted text, never filled,
   never blue, and always confirmed in the app (never a native dialog).
@@ -218,4 +218,7 @@ A task is done only when:
 
 ## 11. Current status
 
-Structure only. Next: phase 1.
+Phase 1 (project setup) done. Next: phase 2 (shell: orb, tray, startup).
+
+Commands: `pnpm dev` (run the app), `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`,
+`pnpm format`. Node 24 (see `.nvmrc`), pnpm 12.
