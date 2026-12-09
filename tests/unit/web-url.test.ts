@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toWebUrl } from "../../src/main/capabilities/links";
+import { toWebUrl } from "../../src/skills/web-url";
 
 describe("toWebUrl", () => {
   it("keeps http and https links", () => {

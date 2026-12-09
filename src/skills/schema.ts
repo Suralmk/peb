@@ -7,8 +7,8 @@ import { isRecord } from "../shared/validate";
 
 type JsonSchema = Record<string, unknown>;
 
-export type Field<T> = {
-  readonly optional: boolean;
+export type Field<T, O extends boolean = false> = {
+  readonly optional: O;
   check: (value: unknown, name: string) => Result<T>;
   jsonSchema: () => JsonSchema;
 };
@@ -64,18 +64,18 @@ export function int(limits: { min: number; max: number }): Field<number> {
   };
 }
 
-export function optional<T>(field: Field<T>): Field<T | undefined> {
+export function optional<T>(field: Field<T>): Field<T | undefined, true> {
   return { ...field, optional: true };
 }
 
-type Shape = Record<string, Field<unknown>>;
+type Shape = Record<string, Field<unknown, boolean>>;
 
 export type ParamsOf<S extends Shape> = {
-  [K in keyof S as S[K]["optional"] extends true ? never : K]: S[K] extends Field<infer T>
+  [K in keyof S as S[K]["optional"] extends true ? never : K]: S[K] extends Field<infer T, boolean>
     ? T
     : never;
 } & {
-  [K in keyof S as S[K]["optional"] extends true ? K : never]?: S[K] extends Field<infer T>
+  [K in keyof S as S[K]["optional"] extends true ? K : never]?: S[K] extends Field<infer T, boolean>
     ? Exclude<T, undefined>
     : never;
 };

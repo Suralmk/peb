@@ -5,7 +5,7 @@ import type { Editor, NamedFolder } from "../shared/memory";
 
 // How a spoken name matched: exactly one thing, several (ask which), or nothing.
 export type NameMatch<T> =
-  { kind: "one"; item: T } | { kind: "many"; names: string[] } | { kind: "none" };
+  { kind: "one"; item: T } | { kind: "many"; names: readonly string[] } | { kind: "none" };
 
 export type AppEntry = { name: string; appId: string };
 

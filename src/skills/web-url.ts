@@ -1,4 +1,4 @@
-import { fail, ok, type Result } from "../../shared/result";
+import { fail, ok, type Result } from "../shared/result";
 
 export const MAX_URL_LENGTH = 2000;
 const BARE_DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?(\/\S*)?$/i;
