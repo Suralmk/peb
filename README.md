@@ -19,7 +19,7 @@
 
 ## Status
 
-**Early build.** Phase 1 (project setup) is built: tooling, an empty app window, tokens and fonts. Next is
+**Early build.** Phase 1 (project setup) is done: `pnpm dev` opens an empty Peb window. Next is
 phase 2 (the orb, tray and startup). Follow along in [docs/build-plan.md](docs/build-plan.md).
 
 The screenshots below are the approved designs from the

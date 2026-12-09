@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "electron-vite";
 
@@ -14,7 +15,7 @@ export default defineConfig({
   renderer: {
     root: "src/app",
     build: {
-      rolldownOptions: { input: "src/app/index.html" },
+      rolldownOptions: { input: resolve(import.meta.dirname, "src/app/index.html") },
     },
     plugins: [react()],
   },
