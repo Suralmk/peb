@@ -1,0 +1,17 @@
+/* Bundled typefaces (ADR 0005). Gidolinya ships Regular 400 only: never request bold (ADR 0003). */
+@font-face {
+  font-family: "Gidolinya";
+  src: url("../../../assets/fonts/gidolinya-regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Cabin";
+  src: url("../../../assets/fonts/cabin-variable.ttf") format("truetype");
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  font-style: normal;
+  font-display: block;
+}

@@ -1,0 +1,61 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--color-night);
+  color: var(--color-ice);
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  color: var(--color-white);
+  -webkit-text-stroke: var(--heading-stroke) currentColor;
+  margin: 0;
+}
+
+h1 {
+  font-size: var(--size-h1);
+  line-height: var(--leading-h1);
+}
+
+h2 {
+  font-size: var(--size-h2);
+  line-height: var(--leading-h2);
+}
+
+h3 {
+  font-size: var(--size-h3);
+  line-height: var(--leading-h3);
+}
+
+code,
+kbd,
+samp {
+  font-family: var(--font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
