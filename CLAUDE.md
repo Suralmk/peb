@@ -218,7 +218,9 @@ A task is done only when:
 
 ## 11. Current status
 
-Phase 1 (project setup) done. Next: phase 2 (shell: orb, tray, startup).
+Phase 1 (project setup) built: type-check, lint, tests and build pass. Not yet verified: `pnpm dev`
+opening the window (Electron binary still downloading on the dev machine). Next: phase 2 (shell: orb,
+tray, startup).
 
 Commands: `pnpm dev` (run the app), `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`,
 `pnpm format`. Node 24 (see `.nvmrc`), pnpm 12.
