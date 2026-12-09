@@ -1,5 +1,5 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { readFileSync } from "node:fs";
+import { writeFileAtomic } from "./store/atomic-write";
 
 // Small facts Peb remembers about itself between starts. Not user data, not settings.
 export type LocalState = { startupInitialised: boolean };
@@ -24,8 +24,7 @@ export function readLocalState(file: string): LocalState {
 }
 
 export function writeLocalState(file: string, state: LocalState): void {
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, JSON.stringify(state, null, 2));
+  writeFileAtomic(file, JSON.stringify(state, null, 2));
 }
 
 // Startup must never stop because this small file cannot be saved (locked or full disk).
