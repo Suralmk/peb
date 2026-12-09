@@ -1,4 +1,5 @@
 import type { BrowserWindowConstructorOptions } from "electron";
+import { ORB_WINDOW_SIZE } from "./orb-bounds";
 
 const NIGHT = "#050816";
 
@@ -36,4 +37,32 @@ export function resolveRendererUrl(
   devServerUrl: string | undefined,
 ): string | undefined {
   return isPackaged ? undefined : devServerUrl;
+}
+
+export function createOrbWindowOptions(preloadPath: string): BrowserWindowConstructorOptions {
+  return {
+    width: ORB_WINDOW_SIZE.width,
+    height: ORB_WINDOW_SIZE.height,
+    show: false,
+    transparent: true,
+    frame: false,
+    hasShadow: false,
+    backgroundColor: "#00000000",
+    focusable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    title: "Peb orb",
+    webPreferences: {
+      preload: preloadPath,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      backgroundThrottling: false,
+    },
+  };
 }

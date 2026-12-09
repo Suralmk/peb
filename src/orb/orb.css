@@ -1,0 +1,25 @@
+/* Placeholder until the orb artwork (Task 4). */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+
+.orb {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 115px;
+  height: 115px;
+  transform: translateX(-50%);
+}
+
+.orb__core {
+  position: absolute;
+  inset: 29.5px;
+  border-radius: 50%;
+  background: #183fb8;
+  cursor: pointer;
+}

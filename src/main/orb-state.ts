@@ -5,9 +5,9 @@ export const DONE_TO_IDLE_MS = 1500;
 type Timers = { set: typeof setTimeout; clear: typeof clearTimeout };
 
 export type OrbStateController = {
-  get(): OrbState;
-  set(state: OrbState): void;
-  dispose(): void;
+  get: () => OrbState;
+  set: (state: OrbState) => void;
+  dispose: () => void;
 };
 
 export function createOrbStateController(

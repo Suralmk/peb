@@ -2,20 +2,31 @@ import { resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "electron-vite";
 
+const root = import.meta.dirname;
+
 export default defineConfig({
   main: {},
   preload: {
     build: {
-      // Sandboxed preload scripts cannot be ES modules, so the preload is built as CommonJS.
+      // Sandboxed preload scripts cannot be ES modules, so the preloads are built as CommonJS.
       rolldownOptions: {
+        input: {
+          app: resolve(root, "src/preload/app.ts"),
+          orb: resolve(root, "src/preload/orb.ts"),
+        },
         output: { format: "cjs", entryFileNames: "[name].cjs" },
       },
     },
   },
   renderer: {
-    root: "src/app",
+    root: resolve(root, "src"),
     build: {
-      rolldownOptions: { input: resolve(import.meta.dirname, "src/app/index.html") },
+      rolldownOptions: {
+        input: {
+          app: resolve(root, "src/app/index.html"),
+          orb: resolve(root, "src/orb/index.html"),
+        },
+      },
     },
     plugins: [react()],
   },

@@ -1,35 +1,57 @@
 import { join } from "node:path";
-import { app, BrowserWindow } from "electron";
-import { createAppWindowOptions, isAllowedNavigation, resolveRendererUrl } from "./window-options";
+import { app } from "electron";
+import { showAppWindow } from "./app-window";
+import { readLocalState, writeLocalState } from "./local-state";
+import { createOrbStateController } from "./orb-state";
+import { createOrbWindow } from "./orb-window";
+import { queryUserNotificationState } from "./os/fullscreen";
+import { createFullscreenWatcher } from "./os/fullscreen-rule";
+import { initStartWithWindows } from "./startup";
+import { createTray, type PebTray } from "./tray";
 
-function createAppWindow(): void {
-  const window = new BrowserWindow(
-    createAppWindowOptions(join(import.meta.dirname, "../preload/index.cjs")),
-  );
-  const devServerUrl = resolveRendererUrl(app.isPackaged, process.env["ELECTRON_RENDERER_URL"]);
-
-  window.once("ready-to-show", () => {
-    window.show();
+function start(): void {
+  const stateFile = join(app.getPath("userData"), "state.json");
+  const saved = readLocalState(stateFile);
+  const next = initStartWithWindows({
+    isPackaged: app.isPackaged,
+    state: saved,
+    setLoginItem: (openAtLogin) => {
+      app.setLoginItemSettings({ openAtLogin });
+    },
   });
-  window.webContents.on("will-navigate", (event, url) => {
-    if (!isAllowedNavigation(url, devServerUrl)) event.preventDefault();
-  });
-  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  if (next !== saved) writeLocalState(stateFile, next);
 
-  if (devServerUrl !== undefined) {
-    void window.loadURL(devServerUrl);
-  } else {
-    void window.loadFile(join(import.meta.dirname, "../renderer/index.html"));
-  }
+  const tray: { current?: PebTray } = {};
+  const orbWindow = createOrbWindow({ initialState: "idle", onClick: showAppWindow });
+  const orbState = createOrbStateController((state) => {
+    orbWindow.setState(state);
+    tray.current?.refresh();
+  });
+
+  tray.current = createTray({
+    getState: orbState.get,
+    onOpen: showAppWindow,
+    onQuit: () => {
+      app.quit();
+    },
+    onState: orbState.set,
+  });
+
+  const fullscreen = createFullscreenWatcher(queryUserNotificationState, (hidden) => {
+    orbWindow.setVisible(!hidden);
+  });
+
+  app.on("before-quit", () => {
+    fullscreen.dispose();
+    orbState.dispose();
+  });
 }
 
-void app.whenReady().then(() => {
-  createAppWindow();
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createAppWindow();
-  });
-});
-
-app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
-});
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on("second-instance", showAppWindow);
+  // Peb lives in the tray: closing the main window never quits. Only "Quit Peb" does.
+  app.on("window-all-closed", () => undefined);
+  void app.whenReady().then(start);
+}
