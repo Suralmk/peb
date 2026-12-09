@@ -1,0 +1,254 @@
+/*
+  The main window's skeleton (CLAUDE.md §7): Night background with one blue glow rising from the
+  bottom edge, fixed to the window; top bar; one centred column; orb, headline, help line.
+*/
+
+body {
+  overflow-y: auto;
+}
+
+/* The one glow per screen: blue, from the bottom only, fixed while content scrolls over it. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      70% 34% at 50% 108%,
+      rgba(47, 107, 255, 0.95),
+      rgba(38, 96, 240, 0.45) 45%,
+      transparent 78%
+    ),
+    radial-gradient(110% 30% at 50% 112%, rgba(12, 44, 150, 0.75), transparent 80%);
+}
+
+#root {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Top bar ---------- */
+
+.top-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: var(--space-5) var(--space-7) 0;
+  min-height: 72px;
+}
+
+.top-bar__center {
+  display: flex;
+  justify-content: center;
+}
+
+.top-bar__right {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-white);
+}
+
+.logo__mark {
+  width: 20px;
+  height: 20px;
+}
+
+.logo__word {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  line-height: 1;
+  -webkit-text-stroke: var(--heading-stroke) currentColor;
+}
+
+.top-link {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  color: var(--color-ice);
+  cursor: pointer;
+  padding: var(--space-1);
+}
+
+.top-link:hover {
+  color: var(--color-white);
+}
+
+/* ---------- Tabs ---------- */
+
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.tab {
+  height: 44px;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  color: var(--color-ice);
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  background: #152240;
+  color: var(--color-white);
+  font-weight: 600;
+}
+
+/* ---------- Status ---------- */
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+  color: var(--color-ice);
+}
+
+.status__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-sky);
+  box-shadow: 0 0 8px var(--color-sky);
+}
+
+.status__dot--off {
+  background: var(--color-steel);
+  box-shadow: none;
+}
+
+/* ---------- Step dots ---------- */
+
+.step-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.step-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(91, 140, 255, 0.45);
+  transition: width var(--ease-state);
+}
+
+.step-dot--current {
+  width: 20px;
+  background: var(--color-sky);
+}
+
+/* ---------- Screen column ---------- */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 var(--space-4) var(--space-8);
+  box-sizing: content-box;
+  text-align: center;
+}
+
+.screen--narrow {
+  max-width: var(--column-min);
+}
+
+.screen--normal {
+  max-width: 600px;
+}
+
+.screen--wide {
+  max-width: var(--column-max);
+}
+
+.screen > * {
+  text-align: left;
+}
+
+.screen__title,
+.screen__help {
+  text-align: center;
+}
+
+.screen__title {
+  margin-top: var(--space-2);
+}
+
+.screen__help {
+  margin: var(--space-4) 0 var(--space-7);
+  max-width: 520px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--color-ice);
+}
+
+.screen__note {
+  margin: var(--space-3) 0 0;
+  font-size: 13px;
+  color: var(--color-haze);
+  text-align: center;
+}
+
+.screen__after {
+  margin-top: var(--space-3);
+  text-align: center;
+}
+
+/* Welcome and Done: no card, fewer words, the column breathes. */
+.screen--hero {
+  justify-content: center;
+  flex: 1;
+}
+
+/* ---------- Orb in the window ---------- */
+
+/*
+  The desktop artwork is drawn at a 56 px core in a 115 px canvas. The window scales it:
+  large core 140 px, medium 92 px, small 68 px. The canvas spreads past the core for the glow,
+  so negative margins keep the headline close.
+*/
+.window-orb {
+  --scale: 1;
+  position: relative;
+  flex-shrink: 0;
+  width: calc(115px * var(--scale));
+  height: calc(115px * var(--scale));
+  margin-bottom: calc(-14px * var(--scale));
+  align-self: center;
+}
+
+.window-orb--large {
+  --scale: 2.5;
+}
+
+.window-orb--medium {
+  --scale: 1.643;
+}
+
+.window-orb--small {
+  --scale: 1.214;
+}
+
+.window-orb .orb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: scale(var(--scale));
+  transform-origin: 0 0;
+}

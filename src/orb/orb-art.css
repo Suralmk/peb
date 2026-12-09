@@ -1,0 +1,309 @@
+/*
+  The orb artwork, shared by the desktop orb and the main window (CLAUDE.md §7,
+  docs/brand/screens/orb-*.webp).
+  Medium size: canvas 115 px (150 % of the 77 px box), core 56 px (73 % of the box).
+  Only the orb moves. State changes ease over 350 ms. Reduced motion: only the eyes change.
+*/
+:root {
+  --orb-canvas: 115px;
+  --orb-core: 56px;
+  --orb-ease: 350ms ease;
+}
+
+/*
+  Size (Small, Medium, Large) scales the same artwork; listening grows it 1.3x. Both scale from
+  the bottom so the ribbons stay on the taskbar.
+*/
+.orb {
+  width: var(--orb-canvas);
+  height: var(--orb-canvas);
+  --orb-size: 1;
+  --orb-listen: 1;
+  --orb-glow: 1;
+  --orb-idle-opacity: 1;
+}
+
+.orb[data-size="small"] {
+  --orb-size: 0.8;
+}
+
+.orb[data-size="large"] {
+  --orb-size: 1.25;
+}
+
+.orb[data-state="listening"] {
+  --orb-listen: 1.3;
+}
+
+.orb[data-glow="soft"] {
+  --orb-glow: 0.6;
+}
+
+.orb[data-glow="bright"] {
+  --orb-glow: 1.3;
+}
+
+/* When idle: Fade dims the waiting orb. (Hide is handled by the main process.) */
+.orb[data-idle="fade"][data-state="idle"] {
+  --orb-idle-opacity: 0.45;
+}
+
+.orb__body {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  transform: scale(calc(var(--orb-size) * var(--orb-listen)));
+  opacity: var(--orb-idle-opacity);
+  transition:
+    transform var(--orb-ease),
+    opacity var(--orb-ease);
+}
+
+.orb__breathe {
+  position: absolute;
+  inset: 0;
+  animation: orb-breathe 5s ease-in-out infinite;
+}
+
+/* One soft blue glow behind everything. */
+.orb__glow {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(47 107 255 / 0.45) 0%,
+    rgb(47 107 255 / 0.18) 45%,
+    transparent 70%
+  );
+  filter: blur(6px) brightness(var(--orb-glow));
+  opacity: min(1, var(--orb-glow));
+  transition: opacity var(--orb-ease);
+}
+
+/* Three blurred bands circling the core on a tilted ellipse. */
+.orb__ribbons {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-24deg) scaleY(0.86);
+  opacity: min(1, var(--orb-glow));
+  filter: saturate(max(1, var(--orb-glow)));
+  transition: opacity var(--orb-ease);
+}
+
+.orb__spin,
+.orb__boost,
+.orb__ribbon {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.orb__spin {
+  animation: orb-spin linear infinite;
+}
+
+.orb__spin--a {
+  animation-duration: 9s;
+}
+
+.orb__spin--b {
+  animation-duration: 13s;
+  animation-direction: reverse;
+}
+
+.orb__spin--c {
+  animation-duration: 17s;
+}
+
+/* A second rotation that only runs while working, so the ribbons speed up without a jump. */
+.orb__boost {
+  animation: orb-spin 4s linear infinite paused;
+}
+
+.orb[data-state="working"] .orb__boost {
+  animation-play-state: running;
+}
+
+.orb__ribbon {
+  inset: 0;
+  mask: radial-gradient(closest-side, transparent 40%, #000 58%, #000 80%, transparent 100%);
+  filter: blur(9px);
+}
+
+.orb__ribbon--a {
+  /* pale sky-white, top left */
+  background: conic-gradient(
+    from 220deg,
+    transparent 0deg,
+    rgb(214 232 255 / 0.9) 60deg,
+    rgb(170 210 255 / 0.85) 120deg,
+    transparent 190deg,
+    transparent 360deg
+  );
+}
+
+.orb__ribbon--b {
+  /* cyan, right */
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgb(34 211 238 / 0.85) 70deg,
+    rgb(34 211 238 / 0.7) 130deg,
+    transparent 200deg,
+    transparent 360deg
+  );
+}
+
+.orb__ribbon--c {
+  /* Peb Blue to Sky, bottom */
+  background: conic-gradient(
+    from 110deg,
+    transparent 0deg,
+    rgb(91 140 255 / 0.95) 60deg,
+    rgb(38 96 240 / 0.9) 140deg,
+    rgb(91 140 255 / 0.7) 190deg,
+    transparent 240deg,
+    transparent 360deg
+  );
+}
+
+/* The core: a sphere lit from the top with a soft darker rim. The only part that takes clicks. */
+.orb__core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--orb-core);
+  height: var(--orb-core);
+  margin: calc(var(--orb-core) / -2) 0 0 calc(var(--orb-core) / -2);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 28%,
+    #2050d3 0%,
+    #183fb8 42%,
+    #0f2f96 70%,
+    #0b2580 88%,
+    #0a206c 100%
+  );
+  box-shadow: inset 0 0 5px rgb(4 12 48 / 0.55);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: filter var(--orb-ease);
+}
+
+.orb__eyes {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: opacity var(--orb-ease);
+  animation: orb-blink 5s infinite;
+}
+
+.orb__eye {
+  width: 4px;
+  height: 9px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 4px rgb(255 255 255 / 0.6);
+  transition:
+    width var(--orb-ease),
+    height var(--orb-ease),
+    opacity var(--orb-ease),
+    box-shadow var(--orb-ease);
+}
+
+.orb__check {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transition: opacity var(--orb-ease);
+}
+
+/* Idle: eyes closed as short dashes, dim, ribbons drifting slowly. */
+.orb[data-state="idle"] .orb__eyes {
+  animation: none;
+}
+
+.orb[data-state="idle"] .orb__eye {
+  width: 6px;
+  height: 2px;
+  border-radius: 1px;
+  opacity: 0.85;
+  box-shadow: 0 0 2px rgb(255 255 255 / 0.4);
+}
+
+.orb[data-state="idle"] .orb__core {
+  filter: brightness(0.9);
+}
+
+.orb[data-state="idle"] .orb__ribbons,
+.orb[data-state="idle"] .orb__glow {
+  opacity: calc(0.8 * min(1, var(--orb-glow)));
+}
+
+/* Listening: eyes taller and brighter. */
+.orb[data-state="listening"] .orb__eye {
+  height: 11px;
+  box-shadow: 0 0 6px rgb(255 255 255 / 0.85);
+}
+
+/* Done: a check replaces the eyes. */
+.orb[data-state="done"] .orb__eyes {
+  opacity: 0;
+  animation: none;
+}
+
+.orb[data-state="done"] .orb__check {
+  opacity: 1;
+}
+
+@keyframes orb-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes orb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A 0.1 s blink about every 5 s. */
+@keyframes orb-blink {
+  0%,
+  97.9% {
+    transform: scaleY(1);
+  }
+  99% {
+    transform: scaleY(0.1);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb__breathe,
+  .orb__spin,
+  .orb__boost,
+  .orb__eyes {
+    animation: none;
+  }
+}

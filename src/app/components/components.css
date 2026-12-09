@@ -1,0 +1,453 @@
+/*
+  Shared glass components (CLAUDE.md §6, docs/brand/screens/).
+  Glass for surfaces, solid Peb Blue for actions, solid Navy for open lists.
+  No drop shadows on cards. Spacing on the 4 px grid.
+*/
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-sky);
+  outline-offset: 2px;
+}
+
+/* ---------- Glass surface ---------- */
+
+.glass,
+.glass-card,
+.toggle-card,
+.input,
+.select__trigger,
+.pill,
+.chip {
+  background: var(--glass-bg);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-blur);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .glass-card,
+  .toggle-card {
+    background: var(--color-navy);
+  }
+}
+
+.glass-card {
+  border-radius: var(--radius-card);
+  width: 100%;
+}
+
+/* Glass inside a card sits on the card's glass once; never deeper. */
+.glass-card .input,
+.glass-card .select__trigger,
+.glass-card .pill {
+  backdrop-filter: none;
+}
+
+/* ---------- Text ---------- */
+
+.row-title {
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-white);
+}
+
+.row-description {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-haze);
+  margin-top: 2px;
+}
+
+.section-label {
+  font-family: var(--font-body);
+  -webkit-text-stroke: 0;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--color-haze);
+  align-self: stretch;
+  margin: var(--space-5) 0 var(--space-3);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+/* ---------- Settings group ---------- */
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 80px;
+  padding: var(--space-4) var(--space-5);
+}
+
+.settings-row + .settings-row {
+  border-top: 1px solid rgba(160, 190, 255, 0.12);
+}
+
+.settings-row__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-row__control {
+  flex: 0 0 300px;
+  display: flex;
+  align-items: center;
+}
+
+.settings-row__control--wide {
+  flex-basis: 320px;
+}
+
+/* ---------- Toggle list ---------- */
+
+.toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.toggle-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  border-radius: var(--radius-card-sm);
+  padding: var(--space-3) var(--space-4);
+  min-height: 72px;
+}
+
+.toggle-card__text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- Inputs ---------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.field__label {
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--color-white);
+}
+
+.input {
+  height: var(--input-height);
+  border-radius: var(--radius-pill);
+  padding: 0 var(--space-5);
+  font: inherit;
+  font-size: 15px;
+  color: var(--color-white);
+  width: 100%;
+}
+
+.input--card {
+  height: var(--input-height-in-card);
+  padding: 0 var(--space-4);
+}
+
+.input::placeholder {
+  color: var(--color-haze);
+  opacity: 1;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-sky);
+}
+
+/* ---------- Select ---------- */
+
+.select {
+  position: relative;
+  width: 100%;
+}
+
+.select__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: var(--input-height-in-card);
+  border-radius: var(--radius-pill);
+  padding: 0 18px 0 var(--space-4);
+  font: inherit;
+  font-size: 15px;
+  color: var(--color-white);
+  cursor: pointer;
+  text-align: left;
+}
+
+.select__trigger:disabled {
+  color: var(--color-haze);
+  cursor: default;
+}
+
+.select__arrow {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--color-ice);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.select__list {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  background: var(--color-navy);
+  border: var(--glass-border);
+  border-radius: var(--radius-card-sm);
+}
+
+.select__option {
+  padding: var(--space-2) var(--space-3);
+  border-radius: 10px;
+  font-size: 15px;
+  color: var(--color-ice);
+  cursor: pointer;
+}
+
+.select__option[aria-selected="true"] {
+  color: var(--color-white);
+}
+
+.select__option--active {
+  background: #152240;
+}
+
+/* ---------- Choice pills ---------- */
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pill {
+  height: 40px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-ice);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pill:hover {
+  color: var(--color-white);
+}
+
+.pill--selected,
+.glass-card .pill--selected {
+  background: rgba(38, 96, 240, 0.32);
+  border-color: rgba(91, 140, 255, 0.9);
+  color: var(--color-white);
+  font-weight: 600;
+}
+
+/* ---------- Chips ---------- */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 44px;
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  color: var(--color-white);
+}
+
+.chip__remove {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-haze);
+  cursor: pointer;
+}
+
+.chip__remove:hover {
+  color: var(--color-white);
+}
+
+.chip--add {
+  border-style: dashed;
+  border-color: rgba(91, 140, 255, 0.7);
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-ice);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  padding: 0 var(--space-4);
+}
+
+.icon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Switch ---------- */
+
+.switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 48px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(160, 190, 255, 0.22);
+  background: rgba(154, 171, 214, 0.18);
+  cursor: pointer;
+  transition: background var(--ease-state);
+  padding: 0;
+}
+
+.switch[aria-checked="true"] {
+  background: var(--color-peb-blue);
+  border-color: var(--color-peb-blue);
+}
+
+.switch__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-haze);
+  transition:
+    transform var(--ease-state),
+    background var(--ease-state);
+}
+
+.switch[aria-checked="true"] .switch__knob {
+  transform: translateX(20px);
+  background: var(--color-white);
+}
+
+.switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---------- Buttons ---------- */
+
+.button {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* The one primary action per screen: solid Peb Blue, full column width. */
+.button--primary {
+  width: 100%;
+  height: var(--input-height);
+  border: 0;
+  background: var(--color-peb-blue);
+  color: var(--color-white);
+  margin-top: var(--space-7);
+}
+
+.button--primary:hover:not(:disabled) {
+  background: #3a70f5;
+}
+
+.button--narrow {
+  width: 360px;
+  max-width: 100%;
+}
+
+.button--outline,
+.button--selected {
+  height: 40px;
+  padding: 0 var(--space-4);
+  background: transparent;
+  border: 1px solid rgba(160, 190, 255, 0.35);
+  color: var(--color-ice);
+  font-weight: 500;
+}
+
+.button--selected {
+  background: rgba(38, 96, 240, 0.32);
+  border-color: rgba(91, 140, 255, 0.9);
+  color: var(--color-white);
+  font-weight: 600;
+}
+
+/* Destructive: Error outline, Error-tinted text, never filled. */
+.button--danger {
+  height: 44px;
+  padding: 0 var(--space-5);
+  background: transparent;
+  border: 1px solid var(--color-error);
+  color: #ff8a8d;
+  font-weight: 500;
+}
+
+.button--link {
+  border: 0;
+  background: transparent;
+  padding: var(--space-1);
+  color: var(--color-ice);
+  font-weight: 400;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.button--link:hover {
+  color: var(--color-white);
+}
