@@ -7,6 +7,16 @@ body {
   overflow-y: auto;
 }
 
+/* Long screens still scroll (wheel, keyboard, touch), but no scrollbar shows on the right edge. */
+html,
+body {
+  scrollbar-width: none;
+}
+
+::-webkit-scrollbar {
+  display: none;
+}
+
 /* The one glow per screen: blue, from the bottom only, fixed while content scrolls over it. */
 body::before {
   content: "";
