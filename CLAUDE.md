@@ -170,17 +170,15 @@ the screenshots and are approximate; tokens and the brand file win when they are
   options and wording. Settings also adds Voice (disabled, "Off (coming later)"), wake word
   sensitivity, shortcut, About with version, and "Run setup again".
 
-### Open questions (ask the owner before building these parts)
+### Decided screen questions (ADR 0006)
 
-1. **Logo top left:** the screenshots show a tiny glowing orb there, but the brand says to use the
-   flat mark as the logo and never show more than one Peb. Until decided, use the flat white mark.
-2. **Setup step 3 (Skills):** the screenshot uses a two-column grid, but the brand says one column.
-   Until decided, use one column like the Skills tab.
-3. **Desktop idle:** the desktop screenshot shows the waiting orb with eyes open, but the
-   expressions page says idle means eyes closed and dim. Until decided, follow the expressions page.
-4. **Settings vs setup:** setup has Glow (Soft, Normal, Bright) and "Bottom left/center/right";
-   Settings lacks Glow and says "Left/Center/Right". Until decided, add Glow to Settings and use
-   the same wording in both.
+1. **Logo top left:** the Horizontal lockup in Peb White (from "Four lockups, one family"), not
+   the glowing orb.
+2. **Setup step 3 (Skills):** one column, the same toggle list as the Skills tab.
+3. **Desktop idle:** eyes closed as two short horizontal dashes, dim, as in `orb-idle.webp`. The
+   desktop screenshot with open eyes is not followed.
+4. **Settings vs setup:** Settings has Glow (Soft, Normal, Bright); both say "Bottom left",
+   "Bottom center", "Bottom right".
 
 ## 8. Skill contract
 
