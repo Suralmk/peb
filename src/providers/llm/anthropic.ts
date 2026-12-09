@@ -1,0 +1,42 @@
+import { isRecord } from "../../shared/validate";
+import { arrayOf, oneCall, postJson } from "./http";
+import { INSTRUCTIONS, type LlmProvider } from "./types";
+
+export const ANTHROPIC_MODEL = "claude-opus-5-5";
+
+// Anthropic Messages API. Thinking is always on for this model; low effort keeps it quick.
+export const anthropic: LlmProvider = async ({ text, tools, key, fetch, signal }) => {
+  const result = await postJson(
+    fetch,
+    "https://api.anthropic.com/v1/messages",
+    {
+      "x-api-key": key,
+      "anthropic-version": "2026-10-21",
+      "anthropic-beta": "server-side-fallback-2026-07-01",
+    },
+    {
+      model: ANTHROPIC_MODEL,
+      max_tokens: 4096,
+      system: INSTRUCTIONS,
+      messages: [{ role: "user", content: text }],
+      tools: tools.map((t) => ({
+        name: t.name,
+        description: t.description,
+        input_schema: t.parameters,
+      })),
+      tool_choice: { type: "auto", disable_parallel_tool_use: true },
+      output_config: { effort: "low" },
+      // If the model declines on a safety check, the API retries on a suitable fallback model.
+      fallbacks: "default",
+    },
+    signal,
+  );
+  if (!result.ok) return { kind: "error", error: result.error };
+
+  const body = isRecord(result.body) ? result.body : {};
+  if (body["stop_reason"] === "refusal") return { kind: "text" };
+  const calls = arrayOf(body["content"])
+    .filter((b): b is Record<string, unknown> => isRecord(b) && b["type"] === "tool_use")
+    .map((b) => ({ name: b["name"], args: b["input"] }));
+  return oneCall(calls);
+};

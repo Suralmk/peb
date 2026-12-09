@@ -1,0 +1,50 @@
+import { isRecord } from "../../shared/validate";
+import { arrayOf, oneCall, postJson } from "./http";
+import { INSTRUCTIONS, type LlmProvider } from "./types";
+
+export const OPENAI_MODEL = "gpt-6-luna";
+
+// OpenAI Responses API. Nothing is stored on OpenAI's side (store: false).
+export const openai: LlmProvider = async ({ text, tools, key, fetch, signal }) => {
+  const result = await postJson(
+    fetch,
+    "https://api.openai.com/v1/responses",
+    { authorization: `Bearer ${key}` },
+    {
+      model: OPENAI_MODEL,
+      instructions: INSTRUCTIONS,
+      input: text,
+      tools: tools.map((t) => ({
+        type: "function",
+        name: t.name,
+        description: t.description,
+        parameters: t.parameters,
+        // Strict mode needs every field required; Peb's engine checks the schema instead.
+        strict: false,
+      })),
+      tool_choice: "auto",
+      parallel_tool_calls: false,
+      store: false,
+    },
+    signal,
+  );
+  if (!result.ok) return { kind: "error", error: result.error };
+
+  const body = isRecord(result.body) ? result.body : {};
+  const calls = arrayOf(body["output"]).filter(
+    (item): item is Record<string, unknown> => isRecord(item) && item["type"] === "function_call",
+  );
+  const parsed: { name: unknown; args: unknown }[] = [];
+  for (const call of calls) {
+    const raw = call["arguments"];
+    try {
+      parsed.push({
+        name: call["name"],
+        args: typeof raw === "string" ? (JSON.parse(raw) as unknown) : raw,
+      });
+    } catch {
+      return { kind: "error", error: "failed" };
+    }
+  }
+  return oneCall(parsed);
+};
