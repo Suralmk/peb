@@ -19,9 +19,10 @@
 
 ## Status
 
-**Early build.** Phases 1 to 3 are done: the orb sits above the taskbar, and the main window has
-the setup flow and the Home, Skills, Memory and Settings tabs, with your choices saved on this
-computer. Peb can't act on requests yet; skills come next (phase 4). Follow along in [docs/build-plan.md](docs/build-plan.md).
+**Early build.** Phases 1 to 4 are done: the orb sits above the taskbar, the main window has the
+setup flow and the Home, Skills, Memory and Settings tabs, and you can type a request on Home:
+open an app, a folder, a folder in VS Code or Cursor, a link, or a web search. Voice and the AI
+brain come next (phases 5 and 6). Follow along in [docs/build-plan.md](docs/build-plan.md).
 
 The screenshots below are the approved designs from the
 [brand essentials](docs/brand/Peb-Brand-Essentials.html), not a running app yet.

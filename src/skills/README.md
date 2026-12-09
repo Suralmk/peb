@@ -1,5 +1,12 @@
 # src/skills
 
-One TypeScript file per skill, plus the registry that lists them. Each skill declares its name,
-description, example phrases, parameter schema, run function and result message.
+One TypeScript file per skill, plus the registry (`registry.ts`) that lists them. Each skill is
+made with `defineSkill` (`skill.ts`) and declares its name, group, description, example phrases,
+parameter schema (`schema.ts`) and run function, and returns a short first-person result line.
+
+- `engine.ts` runs a request: registered skill, group switched on, parameters valid, then `run`.
+- `matcher.ts` turns typed phrases into requests until the brain arrives.
+- `capabilities.ts` is the only way a skill touches the computer; the real ones live in
+  `src/main/capabilities/` and use fixed programs and argument arrays, never a shell.
+
 The LLM may only pick a registered skill and its parameters. See CONTRIBUTING.md.

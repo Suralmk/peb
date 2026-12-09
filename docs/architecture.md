@@ -71,6 +71,20 @@ Skill groups, as shown in the brand screenshots: Open apps, Open folders and pro
 folder in VS Code), Links and web search, Find files, System controls, Timers and reminders, Media
 and windows, Work modes (one phrase opens a saved set of apps).
 
+How a request runs today (phase 4):
+
+1. Home sends the typed text to the main process (`ask`).
+2. The phrase matcher (`src/skills/matcher.ts`) turns a few fixed patterns ("open X", "open X in
+   VS Code", "search YouTube for X") into `{ skill, params }`. Anything else gets a plain "I can't
+   understand that yet". In phase 5 the brain produces the same shape.
+3. The engine (`src/skills/engine.ts`) checks the skill is registered and its group is switched on,
+   validates the parameters against the skill's schema (unknown keys are refused), and runs it.
+4. Skills act only through capabilities (`src/main/capabilities/`): fixed programs started with
+   argument arrays (`explorer.exe shell:AppsFolder\<AppID>`, `Code.exe <folder>`), Electron's
+   `shell.openPath` and `shell.openExternal`. No shell, no command strings.
+5. The skill runner sets the orb to working, then done or idle, and logs successes to
+   `activity.json` for Home's Recent list.
+
 ## Memory
 
 Stored locally in `src/memory/`:
