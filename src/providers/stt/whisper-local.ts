@@ -1,11 +1,19 @@
 import type { SttProvider } from "./types";
 
+// What Whisper says when there is no speech at all (it was trained on subtitles).
+const SILENCE_FILLERS = new Set(["you", "thank you", "thanks for watching", "bye"]);
+
 // Whisper marks sounds that aren't words: [BLANK_AUDIO], (keyboard clicking), *music*.
 export function cleanTranscript(text: string): string {
-  return text
+  const cleaned = text
     .replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+  const bare = cleaned
+    .toLowerCase()
+    .replace(/[^a-z ]/g, "")
+    .trim();
+  return SILENCE_FILLERS.has(bare) ? "" : cleaned;
 }
 
 // whisper.cpp's server on this computer (127.0.0.1). Nothing leaves the machine.

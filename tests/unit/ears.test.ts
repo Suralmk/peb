@@ -35,6 +35,15 @@ describe("cleanTranscript", () => {
     expect(cleanTranscript("(keyboard clicking) open spotify")).toBe("open spotify");
     expect(cleanTranscript("*music*  open\n spotify")).toBe("open spotify");
   });
+
+  it("drops the filler words Whisper makes up for silence", () => {
+    expect(cleanTranscript("you")).toBe("");
+    expect(cleanTranscript(" You. ")).toBe("");
+    expect(cleanTranscript("Thank you.")).toBe("");
+    expect(cleanTranscript("Thanks for watching!")).toBe("");
+    expect(cleanTranscript("Open YouTube.")).toBe("Open YouTube.");
+    expect(cleanTranscript("thank you, open spotify")).toBe("thank you, open spotify");
+  });
 });
 
 describe("whisper-local provider", () => {
