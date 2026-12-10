@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -6,7 +6,9 @@ import { createFolderFinder } from "../../src/main/capabilities/folders";
 import type { NamedFolder } from "../../src/shared/memory";
 
 function world() {
-  const root = mkdtempSync(join(tmpdir(), "peb-folders-"));
+  // The long form: on some machines (GitHub's runners) the temp folder is an 8.3 short name like
+  // RUNNER~1, and the finder reports real, long paths.
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), "peb-folders-")));
   const home = join(root, "home");
   const outside = join(root, "outside");
   for (const dir of [
