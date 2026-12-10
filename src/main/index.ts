@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { createServer } from "node:net";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
-import { app, dialog, globalShortcut, net, safeStorage, shell } from "electron";
+import { app, dialog, globalShortcut, net, Notification, safeStorage, shell } from "electron";
 import { createActivityLog } from "./activity";
 import { createAssistant } from "./assistant";
 import { createBrain } from "./brain";
@@ -24,14 +24,18 @@ import { initStartWithWindows } from "./startup";
 import { createJsonStore } from "./store/json-store";
 import { createLearner } from "../memory/learning";
 import { createKeyStore } from "./store/key-store";
+import { createTimers, timerMessage } from "./timers";
 import { createTray, type PebTray } from "./tray";
 import { createVoice } from "./voice";
 import { createVoiceShortcut } from "./voice-shortcut";
-import { DEFAULT_MEMORY, validateMemory } from "../shared/memory";
+import { DEFAULT_MEMORY, upgradeMemory, validateMemory } from "../shared/memory";
 import type { OrbState } from "../shared/orb";
 import { DEFAULT_SETTINGS, validateSettings, type OrbLook } from "../shared/settings";
 import { runSkill } from "../skills/engine";
 import { SKILLS } from "../skills/registry";
+
+// How long a timer's message stays in the orb's pill.
+const TIMER_PILL_MS = 6000;
 
 const setLoginItem = (openAtLogin: boolean): void => {
   app.setLoginItemSettings({ openAtLogin });
@@ -81,7 +85,10 @@ function start(): void {
     DEFAULT_SETTINGS,
     validateSettings,
   );
-  const memory = createJsonStore(join(userData, "memory.json"), DEFAULT_MEMORY, validateMemory);
+  // Older memory files have no work modes yet; upgradeMemory adds the empty list before checking.
+  const memory = createJsonStore(join(userData, "memory.json"), DEFAULT_MEMORY, (value) =>
+    validateMemory(upgradeMemory(value)),
+  );
   const keys = createKeyStore(join(userData, "keys"), safeStorage);
 
   const tray: { current?: PebTray } = {};
@@ -115,8 +122,28 @@ function start(): void {
   });
   applyIdleHide(settings.get().orb, orbState.get());
 
+  // Timers and reminders: when one ends, a Windows notification (if allowed in Settings), the done
+  // sound and the message in the orb's pill.
+  let timerPillHide: ReturnType<typeof setTimeout> | undefined;
+  const timers = createTimers({
+    file: join(userData, "timers.json"),
+    onFire: (label) => {
+      const message = timerMessage(label);
+      if (settings.get().notifications && Notification.isSupported()) {
+        new Notification({ title: "Peb", body: message, silent: true }).show();
+      }
+      orbState.set("done");
+      orbWindow.setPill({ mode: "message", text: message });
+      if (timerPillHide !== undefined) clearTimeout(timerPillHide);
+      timerPillHide = setTimeout(() => {
+        orbWindow.setPill(undefined);
+      }, TIMER_PILL_MS);
+    },
+  });
+  timers.load();
+
   // Skills: the engine runs only registered skills whose group is switched on.
-  const capabilities = createCapabilities(memory);
+  const capabilities = createCapabilities(memory, timers);
   capabilities.warm();
   const activity = createActivityLog(join(userData, "activity.json"));
   const skills = createSkillRunner({
@@ -275,6 +302,7 @@ function start(): void {
     orbState.dispose();
     shortcut.dispose();
     whisper.stop();
+    timers.dispose();
   });
 
   // Until setup is finished, Peb opens its window by itself.

@@ -13,10 +13,16 @@ export type SavedRequest = { skill: string; params: Record<string, unknown> };
 // Something Peb learned. With a request, it is a shortcut: saying `label` runs it (phase 7).
 export type LearnedItem = { label: string; value: string; request?: SavedRequest };
 
+// A work mode: one phrase opens a saved set of apps and folders (phase 8).
+export type WorkMode = { name: string; apps: string[]; folders: string[] };
+export const MAX_MODES = 20;
+export const MAX_MODE_ITEMS = 10;
+
 export type Memory = {
   profile: { name: string; editor: Editor; browser: string };
   folders: NamedFolder[];
   learned: LearnedItem[];
+  modes: WorkMode[];
 };
 
 export const MAX_FOLDERS = 50;
@@ -25,6 +31,7 @@ export const DEFAULT_MEMORY: Memory = {
   profile: { name: "", editor: "vscode", browser: "System default" },
   folders: [],
   learned: [],
+  modes: [],
 };
 
 export const MAX_LEARNED_LABEL = 60;
@@ -51,6 +58,14 @@ const checkShape: Check = shape({
     shape({ label: text(1, MAX_LEARNED_LABEL), value: text(1, 200), request: maybe(savedRequest) }),
     100,
   ),
+  modes: list(
+    shape({
+      name: text(1, 40),
+      apps: list(text(1, 80), MAX_MODE_ITEMS),
+      folders: list(text(1, 40), MAX_MODE_ITEMS),
+    }),
+    MAX_MODES,
+  ),
 });
 
 export function validateMemory(value: unknown): Result<Memory> {
@@ -63,7 +78,22 @@ export function validateMemory(value: unknown): Result<Memory> {
     if (names.has(key)) return fail(`memory.folders has "${folder.name}" twice`);
     names.add(key);
   }
+  const modes = new Set<string>();
+  for (const mode of memory.modes) {
+    const key = mode.name.toLowerCase();
+    if (modes.has(key)) return fail(`memory.modes has "${mode.name}" twice`);
+    if (mode.apps.length + mode.folders.length === 0) {
+      return fail(`memory.modes "${mode.name}" opens nothing`);
+    }
+    modes.add(key);
+  }
   return ok(memory);
+}
+
+// Memory saved before work modes existed has no `modes`: add the empty list so it still loads.
+// (Only for the file on disk; updates from the window are never fixed up.)
+export function upgradeMemory(value: unknown): unknown {
+  return isRecord(value) && value["modes"] === undefined ? { ...value, modes: [] } : value;
 }
 
 // Merges a partial update (profile one level deep; lists replace), then validates the whole.

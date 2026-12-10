@@ -6,6 +6,7 @@ import type { BrainProvider } from "../../src/shared/settings";
 import type { Capabilities } from "../../src/skills/capabilities";
 import { runSkill } from "../../src/skills/engine";
 import { SKILLS } from "../../src/skills/registry";
+import { stubCapabilities } from "../helpers/stub-capabilities";
 
 type FakeLearner = {
   recall: (text: string) => { skill: string; params: Record<string, unknown> } | undefined;
@@ -17,6 +18,7 @@ function setup(choice: BrainChoice, provider: BrainProvider = "openai", learner?
   const asked: string[] = [];
   const states: OrbState[] = [];
   const ctx: Capabilities = {
+    ...stubCapabilities(),
     apps: {
       find: (name) => Promise.resolve({ kind: "one", item: { name, appId: `id-${name}` } }),
       launch: (app) => {

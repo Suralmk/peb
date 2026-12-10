@@ -3,11 +3,14 @@ import { existsSync } from "node:fs";
 import { win32 } from "node:path";
 import { app, shell } from "electron";
 import type { Memory, NamedFolder } from "../../shared/memory";
-import type { Capabilities } from "../../skills/capabilities";
+import type { Capabilities, TimerInfo } from "../../skills/capabilities";
+import { createInput, loadUser32 } from "../os/input";
 import type { JsonStore } from "../store/json-store";
 import { createAppIndex } from "./app-index";
 import { findEditor } from "./editors";
+import { createFileFinder } from "./file-finder";
 import { createFolderFinder } from "./folders";
+import { matchName } from "./match-name";
 
 // The real capabilities: the only code that touches the computer on a skill's behalf. Every
 // program is a fixed binary started with an argument array; nothing is ever run through a shell.
@@ -55,7 +58,18 @@ function startDetached(file: string, args: readonly string[]): Promise<void> {
 export const knownFolders = (): NamedFolder[] =>
   KNOWN_FOLDERS.map((k) => ({ name: k.name, path: app.getPath(k.key) }));
 
-export function createCapabilities(memory: JsonStore<Memory>): Capabilities & { warm: () => void } {
+export function createCapabilities(
+  memory: JsonStore<Memory>,
+  timers: {
+    start: (minutes: number, label: string) => TimerInfo;
+    cancelAll: () => number;
+  },
+): Capabilities & { warm: () => void } {
+  const input = createInput(loadUser32());
+  // Find files: the user's known folders plus the folders saved in Memory.
+  const files = createFileFinder({
+    roots: () => [...knownFolders().map((f) => f.path), ...memory.get().folders.map((f) => f.path)],
+  });
   const apps = createAppIndex(loadStartApps);
   const folders = createFolderFinder({
     home: app.getPath("home"),
@@ -94,6 +108,28 @@ export function createCapabilities(memory: JsonStore<Memory>): Capabilities & { 
     },
     links: {
       open: (url) => shell.openExternal(url),
+    },
+    ...input,
+    files: {
+      find: async (name) => {
+        try {
+          return await files.find(name);
+        } catch {
+          return { kind: "unavailable" };
+        }
+      },
+      // Selects the file in Explorer; never opens or runs it.
+      show: (file) => {
+        shell.showItemInFolder(file.path);
+        return Promise.resolve();
+      },
+    },
+    timers: {
+      start: (minutes, label) => Promise.resolve(timers.start(minutes, label)),
+      cancelAll: () => Promise.resolve(timers.cancelAll()),
+    },
+    modes: {
+      find: (name) => matchName(memory.get().modes, (m) => m.name, name),
     },
   };
 }

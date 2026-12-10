@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createLearner, MAX_LEARNED, normalizePhrase } from "../../src/memory/learning";
-import { DEFAULT_MEMORY, validateMemory, type LearnedItem } from "../../src/shared/memory";
+import {
+  DEFAULT_MEMORY,
+  upgradeMemory,
+  validateMemory,
+  type LearnedItem,
+} from "../../src/shared/memory";
 
 const SPOTIFY = { skill: "open-app", params: { app: "Spotify" } };
 const DOWNLOADS = { skill: "open-folder", params: { folder: "Downloads" } };
@@ -132,5 +137,30 @@ describe("memory with learned shortcuts", () => {
     expect(bad({ skill: "open-app", params: [] })).toBe(false);
     expect(bad({ skill: "open-app", params: { app: "x".repeat(2000) } })).toBe(false);
     expect(bad("open-app")).toBe(false);
+  });
+});
+
+describe("work modes in memory", () => {
+  const work = { name: "Work", apps: ["VS Code", "Slack"], folders: ["portfolio"] };
+
+  it("loads memory saved before work modes existed, keeping everything in it", () => {
+    const old = {
+      profile: { name: "Sam", editor: "vscode", browser: "System default" },
+      folders: [{ name: "portfolio", path: "D:/portfolio" }],
+      learned: [],
+    };
+    const loaded = validateMemory(upgradeMemory(old));
+    expect(loaded.ok && loaded.value.modes).toEqual([]);
+    expect(loaded.ok && loaded.value.profile.name).toBe("Sam");
+    expect(validateMemory(old).ok).toBe(false);
+  });
+
+  it("accepts work modes and refuses duplicates, empty modes and too many items", () => {
+    const check = (modes: unknown) => validateMemory({ ...DEFAULT_MEMORY, modes }).ok;
+    expect(check([work])).toBe(true);
+    expect(check([work, { ...work, name: "work" }])).toBe(false);
+    expect(check([{ name: "Empty", apps: [], folders: [] }])).toBe(false);
+    expect(check([{ ...work, apps: Array.from({ length: 11 }, () => "x") }])).toBe(false);
+    expect(check([{ ...work, extra: 1 }])).toBe(false);
   });
 });

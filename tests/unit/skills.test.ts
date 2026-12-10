@@ -8,6 +8,7 @@ import { openLink } from "../../src/skills/open-link";
 import { searchUrl, webSearch } from "../../src/skills/web-search";
 import { SKILLS } from "../../src/skills/registry";
 import { SKILL_GROUP_IDS } from "../../src/shared/skills-catalog";
+import { stubCapabilities } from "../helpers/stub-capabilities";
 
 const SPOTIFY: AppEntry = { name: "Spotify", appId: "Spotify!App" };
 const PORTFOLIO: NamedFolder = { name: "portfolio", path: "D:/projects/portfolio" };
@@ -15,6 +16,7 @@ const PORTFOLIO: NamedFolder = { name: "portfolio", path: "D:/projects/portfolio
 function fakes(o: { folder?: FolderLookup; editor?: Editor; installed?: boolean } = {}) {
   const calls: string[] = [];
   const ctx: Capabilities = {
+    ...stubCapabilities(),
     apps: {
       find: (name) =>
         Promise.resolve(
