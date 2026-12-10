@@ -1,5 +1,6 @@
 import "./orb.css";
 import { playDoneSound } from "./done-sound";
+import { createHoverReport } from "./hover-report";
 import { createListener } from "./listen";
 import { peb } from "./peb";
 import type { Settings } from "../shared/settings";
@@ -72,11 +73,14 @@ peb.orb.onCapture((command) => {
 
 // The core is the only part that takes the mouse; everything else lets clicks through. The page
 // only reports the mouse arriving: Windows sends a false "leave" once the window takes clicks, so
-// the main process watches the real cursor to know when it has gone.
-core.addEventListener("pointerenter", () => {
+// the main process watches the real cursor to know when it has gone. Moves report too, so the
+// orb still takes clicks after it was hidden with the mouse on it (see hover-report.ts).
+const hoverReport = createHoverReport(() => {
   const r = core.getBoundingClientRect();
   peb.orb.hover({ x: r.x, y: r.y, width: r.width, height: r.height });
 });
+core.addEventListener("pointerenter", hoverReport.enter);
+core.addEventListener("pointermove", hoverReport.move);
 core.addEventListener("click", () => {
   peb.orb.click();
 });

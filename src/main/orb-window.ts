@@ -68,7 +68,11 @@ export function createOrbWindow(o: {
       if (!window.isDestroyed()) window.hide();
     },
     showInactive: () => {
-      if (!window.isDestroyed()) window.showInactive();
+      if (window.isDestroyed()) return;
+      window.showInactive();
+      // Windows can stop forwarding mouse moves to a window that was hidden and shown again;
+      // setting click-through again restores them, so the orb notices the mouse.
+      passClicksThrough();
     },
     sendVisible: (visible) => {
       if (window.isDestroyed()) return;
