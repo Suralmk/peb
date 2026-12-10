@@ -1,0 +1,42 @@
+# Windows installer (phase 9). Build with: pnpm dist
+# Signing: unsigned unless a certificate is given in the environment, never in the repo:
+#   CSC_LINK=<path to the .pfx, or its base64>  CSC_KEY_PASSWORD=<its password>
+# See docs/release.md.
+appId: app.peb.desktop
+productName: Peb
+copyright: Copyright © 2026 Peb contributors
+directories:
+  output: release
+files:
+  - out/**
+  - assets/icons/Peb.ico
+  - package.json
+  - "!**/*.map"
+# Licences travel with the app: Peb (MIT) and the two fonts (SIL OFL requires it).
+extraResources:
+  - from: LICENSE
+    to: licences/peb-LICENSE.txt
+  - from: assets/fonts/cabin-ofl.txt
+    to: licences/cabin-OFL.txt
+  - from: assets/fonts/gidolinya-ofl.txt
+    to: licences/gidolinya-OFL.txt
+# Native code must sit outside the asar archive to load.
+asarUnpack:
+  - "**/node_modules/koffi/**"
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: assets/icons/Peb.ico
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Peb
+  installerIcon: assets/icons/Peb.ico
+  uninstallerIcon: assets/icons/Peb.ico
+  artifactName: Peb-Setup-${version}.${ext}
+# No auto-update in v1 (docs/decisions/0007-release-v1.md).
+publish: null

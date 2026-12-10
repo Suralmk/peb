@@ -1,5 +1,7 @@
 allowBuilds:
   koffi: false
+  # Only needed for Squirrel installers; Peb builds NSIS (electron-builder).
+  electron-winstaller: false
 minimumReleaseAgeExclude:
   - electron@45.6.2
   - vite@8.4.2
