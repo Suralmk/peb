@@ -47,7 +47,7 @@ export function App() {
             ))}
           </nav>
         }
-        right={<ListenStatus />}
+        right={<ListenStatus shortcut={settings.shortcut} />}
       />
       <Current />
     </>

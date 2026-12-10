@@ -26,12 +26,12 @@ export function StepDots({ current, total }: { current: number; total: number })
   );
 }
 
-// Top right in the app. Says plainly that the wake word is not running yet (phase 6).
-export function ListenStatus() {
+// Top right in the app. Until the "Hey Peb" wake word arrives, the shortcut starts listening.
+export function ListenStatus({ shortcut }: { shortcut: string }) {
   return (
     <div className="status">
-      <span className="status__dot status__dot--off" />
-      Not listening yet
+      <span className="status__dot" />
+      Press {shortcut} to talk
     </div>
   );
 }
