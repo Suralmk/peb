@@ -1,5 +1,5 @@
 import type { CaptureProblem } from "../shared/voice";
-import { createSpeechEnd, FRAME_MS } from "../shared/speech-end";
+import { createSpeechEnd, FRAME_MS, normalizeLevel } from "../shared/speech-end";
 import { openMicrophone, type Microphone } from "./microphone";
 
 // Less than this much audio when stopped early counts as nothing said.
@@ -35,6 +35,7 @@ export function createListener(o: {
   let frames: Float32Array[] = [];
   let active = false;
   let detector = createSpeechEnd();
+  let loudest = 0;
 
   const finish = (outcome: "audio" | CaptureProblem): void => {
     if (!active) return;
@@ -42,7 +43,11 @@ export function createListener(o: {
     mic?.close();
     mic = undefined;
     o.onLevel(0);
-    if (outcome === "audio") o.onAudio(toInt16(frames).buffer);
+    // No audio in the log, only how long and how loud: enough to tune the detector.
+    console.info(
+      `[listen] ${outcome}, ${String(frames.length * FRAME_MS)} ms, loudest ${loudest.toFixed(3)}`,
+    );
+    if (outcome === "audio") o.onAudio(toInt16(normalizeLevel(frames)).buffer);
     else o.onProblem(outcome);
     frames = [];
   };
@@ -52,11 +57,13 @@ export function createListener(o: {
       if (active) return;
       active = true;
       frames = [];
+      loudest = 0;
       detector = createSpeechEnd();
       openMicrophone((frame) => {
         if (!active) return;
         frames.push(frame);
         const rms = rmsOf(frame);
+        loudest = Math.max(loudest, rms);
         o.onLevel(rms);
         const verdict = detector.push(rms);
         if (verdict === "end") finish("audio");

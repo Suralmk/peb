@@ -1,4 +1,4 @@
-import { BrowserWindow, ipcMain, screen } from "electron";
+import { app, BrowserWindow, ipcMain, screen } from "electron";
 import { isCaptureProblem, type CaptureCommand, type CaptureProblem } from "../shared/voice";
 import { IPC } from "../shared/ipc";
 import type { OrbState } from "../shared/orb";
@@ -112,6 +112,13 @@ export function createOrbWindow(o: {
     if (event.sender !== window.webContents || !isCaptureProblem(value)) return;
     o.onProblem(value);
   });
+
+  // Development builds show the orb window's log in the terminal.
+  if (!app.isPackaged) {
+    window.webContents.on("console-message", (details) => {
+      console.log(`[orb] ${details.message}`);
+    });
+  }
 
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", (event) => {

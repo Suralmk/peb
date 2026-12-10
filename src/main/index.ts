@@ -93,9 +93,11 @@ function start(): void {
     initialDoneSound: settings.get().doneSound,
     onClick: appWindow.show,
     onAudio: (samples) => {
+      voiceLog(`audio ${(samples.length / 16).toFixed(0)} ms`);
       void voice.audio(samples);
     },
     onProblem: (problem) => {
+      voiceLog(`problem ${problem}`);
       voice.problem(problem);
     },
   });
@@ -174,9 +176,19 @@ function start(): void {
     // Node's fetch: the local server is on 127.0.0.1, so no proxy applies.
     fetch: (input, init) => fetch(input, init),
   });
+  // Development builds log each voice step to the terminal, to see where a spoken request stops.
+  const voiceLog = (line: string): void => {
+    if (!app.isPackaged) console.log(`[voice] ${line}`);
+  };
   const voice = createVoice({
-    setOrb: orbState.set,
-    showPill: orbWindow.setPill,
+    setOrb: (state) => {
+      voiceLog(`orb ${state}`);
+      orbState.set(state);
+    },
+    showPill: (pill) => {
+      voiceLog(pill === undefined ? "pill hidden" : `pill ${pill.mode}: ${pill.text}`);
+      orbWindow.setPill(pill);
+    },
     startCapture: () => {
       orbWindow.capture("start");
     },
@@ -191,7 +203,10 @@ function start(): void {
     unregister: (accelerator) => {
       globalShortcut.unregister(accelerator);
     },
-    onPress: voice.toggle,
+    onPress: () => {
+      voiceLog("shortcut pressed");
+      voice.toggle();
+    },
   });
   if (!shortcut.apply(settings.get().shortcut)) {
     console.error("Peb could not register its shortcut; another app may have it");
