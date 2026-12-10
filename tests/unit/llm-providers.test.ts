@@ -170,7 +170,7 @@ describe("request shapes", () => {
     const f = fakeFetch(200, CALL_REPLY.gemini);
     await LLM_PROVIDERS.gemini(input(f.fetch));
     expect(f.calls[0]?.url).toBe(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
     );
     expect(headersOf(f.calls[0])["x-goog-api-key"]).toBe(KEY);
     const body = bodyOf(f.calls[0]);

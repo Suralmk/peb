@@ -2,7 +2,8 @@ import { isRecord } from "../../shared/validate";
 import { arrayOf, defaultStatusError, oneCall, postJson } from "./http";
 import { INSTRUCTIONS, type LlmProvider } from "./types";
 
-export const GEMINI_MODEL = "gemini-3.6-flash";
+// The light model: picking one tool needs speed more than depth.
+export const GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 // Gemini generateContent. The key goes in a header, never in the URL.
 export const gemini: LlmProvider = async ({ text, tools, key, fetch, signal }) => {
