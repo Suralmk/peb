@@ -1,6 +1,5 @@
 import "./orb.css";
 import { playDoneSound } from "./done-sound";
-import { createHoverReport } from "./hover-report";
 import { createListener } from "./listen";
 import { createSpeechPlayer } from "./speech";
 import { peb } from "./peb";
@@ -84,16 +83,24 @@ peb.orb.onCapture((command) => {
   else listener.stop();
 });
 
-// The core is the only part that takes the mouse; everything else lets clicks through. The page
-// only reports the mouse arriving: Windows sends a false "leave" once the window takes clicks, so
-// the main process watches the real cursor to know when it has gone. Moves report too, so the
-// orb still takes clicks after it was hidden with the mouse on it (see hover-report.ts).
-const hoverReport = createHoverReport(() => {
+// The core is the only part that takes clicks; everything else lets them through. The page tells
+// main where the core is (it moves and grows with the orb's size and state), and main watches the
+// real cursor against it (orb-hover.ts).
+const reportCore = (): void => {
   const r = core.getBoundingClientRect();
-  peb.orb.hover({ x: r.x, y: r.y, width: r.width, height: r.height });
-});
-core.addEventListener("pointerenter", hoverReport.enter);
-core.addEventListener("pointermove", hoverReport.move);
-core.addEventListener("click", () => {
-  peb.orb.click();
+  if (r.width > 0) peb.orb.hover({ x: r.x, y: r.y, width: r.width, height: r.height });
+};
+new ResizeObserver(reportCore).observe(core);
+window.addEventListener("resize", reportCore);
+// After the size and position transitions settle.
+const reportCoreSoon = (): void => {
+  setTimeout(reportCore, 450);
+};
+peb.orb.onLook(reportCoreSoon);
+peb.orb.onState(reportCoreSoon);
+peb.orb.onVisible(reportCoreSoon);
+// The release opens the app, not a full click: after the orb was hidden and shown again, Windows
+// can swallow the press on this non-focusable window, so a "click" never comes.
+core.addEventListener("pointerup", (event) => {
+  if (event.button === 0) peb.orb.click();
 });

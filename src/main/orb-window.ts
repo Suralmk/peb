@@ -77,15 +77,13 @@ export function createOrbWindow(o: {
       if (!window.isDestroyed()) window.hide();
     },
     showInactive: () => {
-      if (window.isDestroyed()) return;
-      window.showInactive();
-      // Windows can stop forwarding mouse moves to a window that was hidden and shown again;
-      // setting click-through again restores them, so the orb notices the mouse.
-      passClicksThrough();
+      if (!window.isDestroyed()) window.showInactive();
     },
     sendVisible: (visible) => {
       if (window.isDestroyed()) return;
-      if (!visible) hover.stop();
+      // The cursor is watched only while the orb shows.
+      if (visible) hover.start();
+      else hover.stop();
       window.webContents.send(IPC.orbVisible, visible);
     },
   });
@@ -94,12 +92,14 @@ export function createOrbWindow(o: {
     if (window.isDestroyed()) return;
     window.setBounds(computeOrbBounds(screen.getPrimaryDisplay().workArea, look.position));
   };
+  // Main watches the cursor itself (orb-hover.ts), so the page needs no forwarded mouse moves.
   const passClicksThrough = (): void => {
-    window.setIgnoreMouseEvents(true, { forward: true });
+    window.setIgnoreMouseEvents(true);
   };
 
   place();
   passClicksThrough();
+  hover.start();
   screen.on("display-metrics-changed", place);
   screen.on("display-added", place);
   screen.on("display-removed", place);
@@ -107,8 +107,8 @@ export function createOrbWindow(o: {
   // Only messages from this window's own page are accepted, and only with valid values.
   ipcMain.on(IPC.orbHover, (event, value: unknown) => {
     const area = parseHitArea(value);
-    if (event.sender !== window.webContents || area === undefined || !visibility.get()) return;
-    hover.hover(area);
+    if (event.sender !== window.webContents || area === undefined) return;
+    hover.area(area);
   });
   ipcMain.on(IPC.orbClick, (event) => {
     if (event.sender !== window.webContents || !visibility.get()) return;

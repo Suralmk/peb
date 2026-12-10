@@ -46,42 +46,52 @@ describe("isOverCore", () => {
 });
 
 describe("createHoverTracker", () => {
-  // Windows sends a false "mouse left" the moment the window starts taking clicks, so the
-  // page's leave event can't be trusted. The real cursor decides.
-  it("stays clickable while the cursor is really over the core", () => {
+  // Windows can stop passing mouse moves to the see-through orb window (after it was hidden and
+  // shown again, the page never hears the mouse arrive), so main checks the real cursor itself.
+  it("becomes clickable when the cursor is over the core, without any word from the page", () => {
     const t = setup();
-    t.tracker.hover(CORE);
-    expect(t.interactive).toEqual([true]);
+    t.moveTo(0, 0);
+    t.tracker.area(CORE);
+    t.tracker.start();
+    expect(t.interactive).toEqual([]);
+    t.moveTo(CENTRE.x, CENTRE.y);
     t.tick();
     t.tick();
     expect(t.interactive).toEqual([true]);
-    expect(t.ticking()).toBe(true);
   });
 
-  it("lets clicks through again once the cursor leaves, and stops checking", () => {
+  it("lets clicks through again once the cursor leaves, and keeps checking", () => {
     const t = setup();
-    t.tracker.hover(CORE);
+    t.tracker.area(CORE);
+    t.tracker.start();
+    t.tick();
     t.moveTo(CENTRE.x + 100, CENTRE.y);
     t.tick();
     expect(t.interactive).toEqual([true, false]);
-    expect(t.ticking()).toBe(false);
+    expect(t.ticking()).toBe(true);
   });
 
-  it("checks with one timer, however many hover messages arrive", () => {
+  it("works again after the orb was hidden and shown (the reported bug)", () => {
     const t = setup();
-    t.tracker.hover(CORE);
-    t.tracker.hover(CORE);
-    t.moveTo(0, 0);
+    t.tracker.area(CORE);
+    t.tracker.start();
     t.tick();
-    expect(t.stopped()).toBe(1);
-  });
-
-  it("stops and lets clicks through when told to (orb hidden)", () => {
-    const t = setup();
-    t.tracker.hover(CORE);
     t.tracker.stop();
     expect(t.interactive).toEqual([true, false]);
     expect(t.ticking()).toBe(false);
+    t.tracker.start();
+    t.tick();
+    expect(t.interactive).toEqual([true, false, true]);
+  });
+
+  it("uses one timer however often it is started, and nothing before the core is known", () => {
+    const t = setup();
+    t.tracker.start();
+    t.tracker.start();
+    t.tick();
+    expect(t.interactive).toEqual([]);
+    t.tracker.stop();
+    expect(t.stopped()).toBe(1);
   });
 });
 

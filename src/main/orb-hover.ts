@@ -28,34 +28,42 @@ export function parseHitArea(value: unknown): Rect | undefined {
   return rect;
 }
 
-// The orb window lets clicks through except over the core. The page says when the mouse arrives;
-// from then on the main process watches the real cursor, because Windows sends the page a false
-// "mouse left" as soon as the window starts taking clicks (that made clicks on the orb fall
-// through to whatever was behind it).
+// The orb window lets clicks through except over the core. Main checks the real cursor against
+// the core's box (which the page reports) while the orb is shown, and makes the window take
+// clicks only while the cursor is over it. It can't wait for the page to say the mouse arrived:
+// Windows can stop passing mouse moves to a see-through window that was hidden and shown again,
+// and then the orb never took a click (the v0.1.0 bug).
 export function createHoverTracker(o: {
   cursor: () => Point;
   windowBounds: () => Rect;
   setInteractive: (interactive: boolean) => void;
   every: (fn: () => void, ms: number) => () => void;
-}): { hover: (area: Rect) => void; stop: () => void } {
+}): { area: (area: Rect) => void; start: () => void; stop: () => void } {
   let area: Rect | undefined;
   let cancel: (() => void) | undefined;
+  let interactive = false;
 
-  const stop = (): void => {
-    cancel?.();
-    cancel = undefined;
-    if (area !== undefined) o.setInteractive(false);
-    area = undefined;
+  const set = (next: boolean): void => {
+    if (next === interactive) return;
+    interactive = next;
+    o.setInteractive(next);
+  };
+  const check = (): void => {
+    set(area !== undefined && isOverCore(o.cursor(), o.windowBounds(), area));
   };
 
   return {
-    hover: (next) => {
-      if (area === undefined) o.setInteractive(true);
+    // The core's box in the window (CSS px), from the page.
+    area: (next) => {
       area = next;
-      cancel ??= o.every(() => {
-        if (area === undefined || !isOverCore(o.cursor(), o.windowBounds(), area)) stop();
-      }, HOVER_CHECK_MS);
     },
-    stop,
+    start: () => {
+      cancel ??= o.every(check, HOVER_CHECK_MS);
+    },
+    stop: () => {
+      cancel?.();
+      cancel = undefined;
+      set(false);
+    },
   };
 }
