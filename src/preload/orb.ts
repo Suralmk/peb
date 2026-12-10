@@ -1,8 +1,12 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { OrbBridge } from "../shared/bridge";
+import { isCaptureCommand, type OrbBridge } from "../shared/bridge";
 import { IPC } from "../shared/ipc";
 import { isOrbState } from "../shared/orb";
-import { isOrbLook } from "../shared/settings";
+import { DONE_SOUNDS, isOrbLook, type Settings } from "../shared/settings";
+import { isPill } from "../shared/voice";
+
+const isDoneSound = (v: unknown): v is Settings["doneSound"] =>
+  typeof v === "string" && (DONE_SOUNDS as readonly string[]).includes(v);
 
 const bridge: OrbBridge = {
   orb: {
@@ -26,6 +30,27 @@ const bridge: OrbBridge = {
     },
     click: () => {
       ipcRenderer.send(IPC.orbClick);
+    },
+    onPill: (callback) => {
+      ipcRenderer.on(IPC.orbPill, (_event, pill: unknown) => {
+        if (pill === null || isPill(pill)) callback(pill);
+      });
+    },
+    onCapture: (callback) => {
+      ipcRenderer.on(IPC.orbCapture, (_event, command: unknown) => {
+        if (isCaptureCommand(command)) callback(command);
+      });
+    },
+    onSound: (callback) => {
+      ipcRenderer.on(IPC.orbSound, (_event, sound: unknown) => {
+        if (isDoneSound(sound)) callback(sound);
+      });
+    },
+    audio: (samples) => {
+      ipcRenderer.send(IPC.orbAudio, samples);
+    },
+    problem: (problem) => {
+      ipcRenderer.send(IPC.orbProblem, problem);
     },
   },
 };

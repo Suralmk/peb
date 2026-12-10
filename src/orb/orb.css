@@ -1,5 +1,6 @@
 /* The desktop orb window: the artwork sits at the bottom centre of a transparent page. */
 @import "./orb-art.css";
+@import "../app/styles/fonts.css";
 
 html,
 body {
@@ -25,4 +26,89 @@ body {
 /* Nothing keeps drawing while the orb is hidden for a full-screen app. */
 .orb[data-visible="false"] * {
   animation-play-state: paused !important;
+}
+
+/*
+  The listening pill (CLAUDE.md §7, docs/brand/screens/desktop-listening.webp): above the orb,
+  12 px gap, about 360 x 58. Dark Night fill with a pale blue border, because the wallpaper behind
+  it is unknown. Ice waveform on the left, the words in Cabin 15 px white on the right.
+  Its bottom follows the orb's top (core box starts 19 px below the canvas top), scaled from the
+  bottom with the orb's size and listening growth.
+*/
+.pill {
+  position: absolute;
+  left: 50%;
+  bottom: calc((var(--orb-canvas) - 19px) * var(--orb-size) * var(--orb-listen) + 12px);
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 58px;
+  min-width: 240px;
+  max-width: 640px;
+  padding: 0 28px 0 24px;
+  border-radius: 999px;
+  background: rgb(11 17 38 / 92%);
+  border: 1px solid rgb(127 160 255 / 35%);
+  color: #fff;
+  font:
+    400 15px/1.2 "Cabin",
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    opacity var(--orb-ease),
+    bottom var(--orb-ease);
+}
+
+/* At a screen edge the pill keeps 16 px from it instead of centring on the orb (see orb-bounds). */
+.orb[data-position="right"] .pill {
+  left: auto;
+  right: calc(50% - 75px);
+  transform: none;
+}
+
+.orb[data-position="left"] .pill {
+  left: calc(50% - 75px);
+  transform: none;
+}
+
+.pill[data-shown="true"] {
+  opacity: 1;
+}
+
+.pill__text {
+  overflow: hidden;
+}
+
+.pill__wave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 26px;
+}
+
+.pill[data-mode="message"] .pill__wave {
+  display: none;
+}
+
+.pill__wave span {
+  width: 3px;
+  height: calc(6px + 20px * var(--bar, 0.2));
+  border-radius: 2px;
+  background: #bfd3ff;
+  transition: height 90ms linear;
+}
+
+.pill[data-mode="words"] .pill__wave span {
+  --bar: 0.2 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill__wave span {
+    transition: none;
+    --bar: 0.35 !important;
+  }
 }

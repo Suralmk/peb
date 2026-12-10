@@ -63,6 +63,8 @@ export function createOrbWindowOptions(preloadPath: string): BrowserWindowConstr
       nodeIntegration: false,
       sandbox: true,
       backgroundThrottling: false,
+      // The done sound plays without a click: this window never takes focus.
+      autoplayPolicy: "no-user-gesture-required",
     },
   };
 }

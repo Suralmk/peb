@@ -2,7 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { createAppHandlers, type AppHandlerDeps } from "../../src/main/app-ipc";
+import { createAppHandlers, SHORTCUT_REFUSED, type AppHandlerDeps } from "../../src/main/app-ipc";
 import { createJsonStore } from "../../src/main/store/json-store";
 import { createKeyStore } from "../../src/main/store/key-store";
 import { DEFAULT_MEMORY, validateMemory } from "../../src/shared/memory";
@@ -20,6 +20,8 @@ function setup(over: Partial<AppHandlerDeps> = {}) {
     closed: 0,
     requests: [] as unknown[],
     asked: [] as string[],
+    shortcuts: [] as string[],
+    sounds: [] as string[],
   };
   const deps: AppHandlerDeps = {
     settings: createJsonStore(join(dir, "settings.json"), DEFAULT_SETTINGS, validateSettings),
@@ -32,6 +34,11 @@ function setup(over: Partial<AppHandlerDeps> = {}) {
     isPackaged: true,
     version: "0.1.0",
     onOrbLook: (look) => calls.looks.push(look),
+    applyShortcut: (text) => {
+      calls.shortcuts.push(text);
+      return text !== "Alt + F4";
+    },
+    onDoneSound: (sound) => calls.sounds.push(sound),
     setLoginItem: (open) => calls.login.push(open),
     pickFolder: () => Promise.resolve(String.raw`C:\Users\you\Projects\portfolio`),
     openExternal: (url) => {
@@ -81,6 +88,33 @@ describe("createAppHandlers", () => {
     const { handlers, calls } = setup();
     handlers.settingsUpdate({ wakeWord: "Hi Peb" });
     expect(calls.looks).toEqual([]);
+  });
+
+  it("applies a new shortcut before saving it", () => {
+    const { handlers, calls, deps } = setup();
+    expect(handlers.settingsUpdate({ shortcut: "Alt + F9" }).ok).toBe(true);
+    expect(calls.shortcuts).toEqual(["Alt + F9"]);
+    expect(deps.settings.get().shortcut).toBe("Alt + F9");
+  });
+
+  it("refuses a shortcut Windows won't give, and keeps the old one saved", () => {
+    const { handlers, deps } = setup();
+    const result = handlers.settingsUpdate({ shortcut: "Alt + F4" });
+    expect(result).toEqual({ ok: false, error: SHORTCUT_REFUSED });
+    expect(deps.settings.get().shortcut).toBe(DEFAULT_SETTINGS.shortcut);
+  });
+
+  it("leaves the shortcut alone when other settings change", () => {
+    const { handlers, calls } = setup();
+    handlers.settingsUpdate({ wakeWord: "Hi Peb" });
+    expect(calls.shortcuts).toEqual([]);
+  });
+
+  it("tells the orb about a new done sound", () => {
+    const { handlers, calls } = setup();
+    handlers.settingsUpdate({ doneSound: "pop" });
+    handlers.settingsUpdate({ wakeWord: "Hi Peb" });
+    expect(calls.sounds).toEqual(["pop"]);
   });
 
   it("turns start with Windows off in an installed build", () => {

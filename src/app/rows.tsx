@@ -293,7 +293,7 @@ export function ShortcutRow() {
   return (
     <SavedTextRow
       title="Shortcut"
-      description="Opens this window any time"
+      description="Press it, then speak"
       value={settings.shortcut}
       placeholder="Ctrl + Alt + Space"
       save={async (shortcut) => (await updateSettings({ shortcut })).ok}

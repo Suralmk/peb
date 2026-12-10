@@ -1,5 +1,9 @@
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { createServer } from "node:net";
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
-import { app, dialog, net, safeStorage, shell } from "electron";
+import { app, dialog, globalShortcut, net, safeStorage, shell } from "electron";
 import { createActivityLog } from "./activity";
 import { createAssistant } from "./assistant";
 import { createBrain } from "./brain";
@@ -7,6 +11,8 @@ import { createAppHandlers } from "./app-ipc";
 import { registerAppIpc } from "./app-ipc-register";
 import { createAppWindowController } from "./app-window";
 import { createCapabilities, KNOWN_FOLDERS } from "./capabilities";
+import { createWhisperServer, type ServerProcess } from "./capabilities/whisper-server";
+import { createEars } from "./ears";
 import { readLocalState, saveLocalStateSafely } from "./local-state";
 import { createOrbPresence } from "./orb-presence";
 import { createOrbStateController } from "./orb-state";
@@ -18,6 +24,8 @@ import { initStartWithWindows } from "./startup";
 import { createJsonStore } from "./store/json-store";
 import { createKeyStore } from "./store/key-store";
 import { createTray, type PebTray } from "./tray";
+import { createVoice } from "./voice";
+import { createVoiceShortcut } from "./voice-shortcut";
 import { DEFAULT_MEMORY, validateMemory } from "../shared/memory";
 import type { OrbState } from "../shared/orb";
 import { DEFAULT_SETTINGS, validateSettings, type OrbLook } from "../shared/settings";
@@ -26,6 +34,34 @@ import { SKILLS } from "../skills/registry";
 
 const setLoginItem = (openAtLogin: boolean): void => {
   app.setLoginItemSettings({ openAtLogin });
+};
+
+// A free port on 127.0.0.1 for the local Whisper server.
+const freePort = (): Promise<number> =>
+  new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      const port = typeof address === "object" && address !== null ? address.port : 0;
+      server.close(() => {
+        resolve(port);
+      });
+    });
+  });
+
+// Starts a fixed program with an argument array: no shell, no command string.
+const startProgram = (exe: string, args: string[]): ServerProcess => {
+  const child = spawn(exe, args, { windowsHide: true, stdio: "ignore", shell: false });
+  return {
+    kill: () => {
+      child.kill();
+    },
+    onExit: (fn) => {
+      child.once("exit", fn);
+      child.once("error", fn);
+    },
+  };
 };
 
 function start(): void {
@@ -54,7 +90,14 @@ function start(): void {
   const orbWindow = createOrbWindow({
     initialState: "idle",
     initialLook: settings.get().orb,
+    initialDoneSound: settings.get().doneSound,
     onClick: appWindow.show,
+    onAudio: (samples) => {
+      void voice.audio(samples);
+    },
+    onProblem: (problem) => {
+      voice.problem(problem);
+    },
   });
   const presence = createOrbPresence(orbWindow.setVisible);
 
@@ -103,6 +146,57 @@ function start(): void {
     setOrb: orbState.set,
   });
 
+  // Voice: the shortcut opens the microphone, the ears turn speech into words, and the words go
+  // to the assistant like a typed request. Local Whisper starts on first use (models/README.md).
+  const models = app.isPackaged ? join(userData, "models") : join(app.getAppPath(), "models");
+  const whisper = createWhisperServer({
+    files: () => ({
+      exe: join(models, "whisper", "bin", "whisper-server.exe"),
+      model: join(models, "whisper", "ggml-base.en.bin"),
+    }),
+    exists: existsSync,
+    freePort,
+    threads: () => Math.max(1, Math.min(4, availableParallelism() - 1)),
+    spawn: startProgram,
+    probe: (url) =>
+      fetch(url, { signal: AbortSignal.timeout(1000) }).then(
+        (response) => response.ok,
+        () => false,
+      ),
+    wait: (ms) =>
+      new Promise((resolve) => {
+        setTimeout(resolve, ms);
+      }),
+  });
+  const ears = createEars({
+    provider: () => settings.get().ears,
+    whisperUrl: whisper.url,
+    // Node's fetch: the local server is on 127.0.0.1, so no proxy applies.
+    fetch: (input, init) => fetch(input, init),
+  });
+  const voice = createVoice({
+    setOrb: orbState.set,
+    showPill: orbWindow.setPill,
+    startCapture: () => {
+      orbWindow.capture("start");
+    },
+    stopCapture: () => {
+      orbWindow.capture("stop");
+    },
+    transcribe: ears.transcribe,
+    ask: assistant.ask,
+  });
+  const shortcut = createVoiceShortcut({
+    register: (accelerator, onPress) => globalShortcut.register(accelerator, onPress),
+    unregister: (accelerator) => {
+      globalShortcut.unregister(accelerator);
+    },
+    onPress: voice.toggle,
+  });
+  if (!shortcut.apply(settings.get().shortcut)) {
+    console.error("Peb could not register its shortcut; another app may have it");
+  }
+
   registerAppIpc(
     createAppHandlers({
       settings,
@@ -114,6 +208,8 @@ function start(): void {
         orbWindow.setLook(look);
         applyIdleHide(look, orbState.get());
       },
+      applyShortcut: shortcut.apply,
+      onDoneSound: orbWindow.setDoneSound,
       setLoginItem,
       pickFolder: async () => {
         const parent = appWindow.window();
@@ -149,6 +245,8 @@ function start(): void {
   app.on("before-quit", () => {
     fullscreen.dispose();
     orbState.dispose();
+    shortcut.dispose();
+    whisper.stop();
   });
 
   // Until setup is finished, Peb opens its window by itself.

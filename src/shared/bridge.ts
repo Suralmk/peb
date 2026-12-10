@@ -4,6 +4,13 @@ import type { Memory, NamedFolder } from "./memory";
 import type { OrbState } from "./orb";
 import type { Result } from "./result";
 import type { KeyProvider, OrbLook, Settings } from "./settings";
+import type { Pill } from "./voice";
+
+export type CaptureCommand = "start" | "stop";
+export type CaptureProblem = "no-speech" | "mic";
+export const isCaptureCommand = (v: unknown): v is CaptureCommand => v === "start" || v === "stop";
+export const isCaptureProblem = (v: unknown): v is CaptureProblem =>
+  v === "no-speech" || v === "mic";
 
 // What each window can reach through its preload, as `window.peb`.
 export type OrbBridge = {
@@ -14,6 +21,14 @@ export type OrbBridge = {
     // The mouse reached the core; `area` is the core's box in the window (CSS px).
     hover: (area: { x: number; y: number; width: number; height: number }) => void;
     click: () => void;
+    // Voice: what the pill shows (null hides it), when to open and close the microphone, and
+    // which done sound to play.
+    onPill: (callback: (pill: Pill | null) => void) => void;
+    onCapture: (callback: (command: CaptureCommand) => void) => void;
+    onSound: (callback: (sound: Settings["doneSound"]) => void) => void;
+    // The recorded sentence: 16 kHz mono 16-bit samples.
+    audio: (samples: ArrayBuffer) => void;
+    problem: (problem: CaptureProblem) => void;
   };
 };
 

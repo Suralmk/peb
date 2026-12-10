@@ -1,10 +1,14 @@
 import { BrowserWindow, ipcMain, screen } from "electron";
+import { isCaptureProblem, type CaptureCommand, type CaptureProblem } from "../shared/bridge";
 import { IPC } from "../shared/ipc";
 import type { OrbState } from "../shared/orb";
-import type { OrbLook } from "../shared/settings";
+import type { OrbLook, Settings } from "../shared/settings";
+import type { Pill } from "../shared/voice";
+import { allowPermission } from "./media-permission";
 import { computeOrbBounds } from "./orb-bounds";
 import { createHoverTracker, parseHitArea } from "./orb-hover";
 import { createOrbVisibility } from "./orb-visibility";
+import { parseSpeechAudio } from "./speech-audio";
 import { loadRendererPage, preloadPath } from "./renderer-page";
 import { createOrbWindowOptions } from "./window-options";
 
@@ -12,16 +16,36 @@ export type OrbWindow = {
   setState: (state: OrbState) => void;
   setVisible: (visible: boolean) => void;
   setLook: (look: OrbLook) => void;
+  setPill: (pill: Pill | undefined) => void;
+  capture: (command: CaptureCommand) => void;
+  setDoneSound: (sound: Settings["doneSound"]) => void;
 };
 
 export function createOrbWindow(o: {
   initialState: OrbState;
   initialLook: OrbLook;
+  initialDoneSound: Settings["doneSound"];
   onClick: () => void;
+  onAudio: (samples: Int16Array) => void;
+  onProblem: (problem: CaptureProblem) => void;
 }): OrbWindow {
   const window = new BrowserWindow(createOrbWindowOptions(preloadPath("orb")));
   let state = o.initialState;
   let look = o.initialLook;
+  let doneSound = o.initialDoneSound;
+  const send = (channel: string, value: unknown): void => {
+    if (!window.isDestroyed()) window.webContents.send(channel, value);
+  };
+
+  // The microphone is for this window only, audio only (see media-permission.ts).
+  window.webContents.session.setPermissionRequestHandler(
+    (contents, permission, callback, details) => {
+      const mediaTypes = "mediaTypes" in details ? details.mediaTypes : undefined;
+      callback(
+        allowPermission({ fromOrb: contents === window.webContents, permission, mediaTypes }),
+      );
+    },
+  );
   const hover = createHoverTracker({
     cursor: () => screen.getCursorScreenPoint(),
     windowBounds: () => window.getBounds(),
@@ -77,6 +101,17 @@ export function createOrbWindow(o: {
     if (event.sender !== window.webContents || !visibility.get()) return;
     o.onClick();
   });
+  // Voice works while the orb is hidden too (for example behind the main window).
+  ipcMain.on(IPC.orbAudio, (event, value: unknown) => {
+    if (event.sender !== window.webContents) return;
+    const samples = parseSpeechAudio(value);
+    if (samples === undefined) o.onProblem("no-speech");
+    else o.onAudio(samples);
+  });
+  ipcMain.on(IPC.orbProblem, (event, value: unknown) => {
+    if (event.sender !== window.webContents || !isCaptureProblem(value)) return;
+    o.onProblem(value);
+  });
 
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", (event) => {
@@ -86,6 +121,7 @@ export function createOrbWindow(o: {
     window.webContents.send(IPC.orbState, state);
     window.webContents.send(IPC.orbVisible, visibility.get());
     window.webContents.send(IPC.orbLook, look);
+    window.webContents.send(IPC.orbSound, doneSound);
   });
   window.once("ready-to-show", () => {
     window.showInactive();
@@ -105,6 +141,16 @@ export function createOrbWindow(o: {
       if (window.isDestroyed()) return;
       if (moved) place();
       window.webContents.send(IPC.orbLook, next);
+    },
+    setPill: (pill) => {
+      send(IPC.orbPill, pill ?? null);
+    },
+    capture: (command) => {
+      send(IPC.orbCapture, command);
+    },
+    setDoneSound: (sound) => {
+      doneSound = sound;
+      send(IPC.orbSound, sound);
     },
   };
 }

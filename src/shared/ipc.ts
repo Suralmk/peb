@@ -5,4 +5,11 @@ export const IPC = {
   orbLook: "orb:look",
   orbHover: "orb:hover",
   orbClick: "orb:click",
+  // Voice (phase 6): main → orb
+  orbPill: "orb:pill",
+  orbCapture: "orb:capture",
+  orbSound: "orb:sound",
+  // Voice: orb → main
+  orbAudio: "orb:audio",
+  orbProblem: "orb:problem",
 } as const;

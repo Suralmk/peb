@@ -12,6 +12,8 @@ import type { KeyStore } from "./store/key-store";
 export const MICROPHONE_SETTINGS_URL = "ms-settings:privacy-microphone";
 export const MAX_REQUEST_LENGTH = 500;
 export const RECENT_COUNT = 5;
+export const SHORTCUT_REFUSED =
+  "I can't use that shortcut. Another app may have it. Try another, like Ctrl + Alt + Space.";
 
 export type AppHandlerDeps = {
   settings: JsonStore<Settings>;
@@ -20,6 +22,9 @@ export type AppHandlerDeps = {
   isPackaged: boolean;
   version: string;
   onOrbLook: (look: OrbLook) => void;
+  // Registers the shortcut that starts listening; false if Windows won't give it.
+  applyShortcut: (text: string) => boolean;
+  onDoneSound: (sound: Settings["doneSound"]) => void;
   setLoginItem: (openAtLogin: boolean) => void;
   pickFolder: () => Promise<string | undefined>;
   openExternal: (url: string) => Promise<void>;
@@ -41,8 +46,14 @@ export function createAppHandlers(d: AppHandlerDeps) {
       const before = d.settings.get();
       const next = applySettingsPatch(before, patch);
       if (!next.ok) return next;
+      const newShortcut = before.shortcut !== next.value.shortcut;
+      if (newShortcut && !d.applyShortcut(next.value.shortcut)) return fail(SHORTCUT_REFUSED);
       const saved = d.settings.set(next.value);
-      if (!saved.ok) return saved;
+      if (!saved.ok) {
+        if (newShortcut) d.applyShortcut(before.shortcut);
+        return saved;
+      }
+      if (before.doneSound !== saved.value.doneSound) d.onDoneSound(saved.value.doneSound);
       if (JSON.stringify(before.orb) !== JSON.stringify(saved.value.orb))
         d.onOrbLook(saved.value.orb);
       if (d.isPackaged && before.startWithWindows !== saved.value.startWithWindows) {
