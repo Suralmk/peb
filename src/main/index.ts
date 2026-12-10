@@ -24,7 +24,10 @@ import { initStartWithWindows } from "./startup";
 import { createJsonStore } from "./store/json-store";
 import { createLearner } from "../memory/learning";
 import { createKeyStore } from "./store/key-store";
+import { downloadFile } from "./download-file";
+import { unzip } from "./os/unzip";
 import { createTimers, timerMessage } from "./timers";
+import { createWhisperDownload } from "./whisper-download";
 import { createTray, type PebTray } from "./tray";
 import { createVoice } from "./voice";
 import { createVoiceShortcut } from "./voice-shortcut";
@@ -207,6 +210,13 @@ function start(): void {
         setTimeout(resolve, ms);
       }),
   });
+  const whisperDownload = createWhisperDownload({
+    dir: join(models, "whisper"),
+    download: (url, file, onBytes) =>
+      downloadFile((u, signal) => net.fetch(u, { signal }), url, file, onBytes),
+    extract: unzip,
+    onChange: () => undefined, // The window asks for the state while it shows a download.
+  });
   const ears = createEars({
     provider: () => settings.get().ears,
     keyFor: (provider) => keys.read(provider),
@@ -279,6 +289,8 @@ function start(): void {
       runRequest: skills.run,
       assistantAsk: assistant.ask,
       recentActivity: activity.recent,
+      whisperFiles: whisperDownload.state,
+      downloadWhisper: whisperDownload.start,
     }),
     appWindow,
   );
@@ -312,6 +324,9 @@ function start(): void {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
+  // Must match appId in electron-builder.yml: Windows shows the notifications of the installed
+  // app (timers) only under that id.
+  app.setAppUserModelId("app.peb.desktop");
   // Peb lives in the tray: closing the main window never quits. Only "Quit Peb" does.
   app.on("window-all-closed", () => undefined);
   app

@@ -1,3 +1,4 @@
+import type { WhisperFiles } from "./whisper-files";
 import type { ActivityEntry } from "./activity";
 import type { LinkId } from "./links";
 import type { Memory, NamedFolder } from "./memory";
@@ -45,6 +46,8 @@ export type AppBridge = {
   ask: (text: string) => Promise<{ ok: boolean; message: string }>;
   runSkill: (request: object) => Promise<{ ok: boolean; message: string }>;
   activity: () => Promise<ActivityEntry[]>;
+  whisperFiles: () => Promise<WhisperFiles>;
+  downloadWhisper: () => Promise<Result<true>>;
 };
 
 export const APP_BRIDGE_METHODS = [
@@ -64,6 +67,8 @@ export const APP_BRIDGE_METHODS = [
   "ask",
   "runSkill",
   "activity",
+  "whisperFiles",
+  "downloadWhisper",
 ] as const satisfies readonly (keyof AppBridge)[];
 
 export const appChannel = (method: keyof AppBridge): string => `app:${method}`;

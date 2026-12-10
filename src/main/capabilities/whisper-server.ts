@@ -1,7 +1,7 @@
 import { fail, ok, type Result } from "../../shared/result";
 
 export const WHISPER_MESSAGES = {
-  missing: "I need the Whisper files first. See models/README.md for where they go.",
+  missing: "I need the speech files first. Download them in Settings, next to Ears.",
   notStarted: "Whisper didn't start. Try again in a moment.",
 } as const;
 

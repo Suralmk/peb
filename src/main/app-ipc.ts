@@ -6,6 +6,7 @@ import { fail, type Result } from "../shared/result";
 import { applySettingsPatch, isKeyProvider, type OrbLook, type Settings } from "../shared/settings";
 import { failed, type SkillResult } from "../skills/skill";
 import { NOT_UNDERSTOOD } from "./assistant";
+import type { WhisperFiles } from "../shared/whisper-files";
 import type { JsonStore } from "./store/json-store";
 import type { KeyStore } from "./store/key-store";
 
@@ -34,6 +35,9 @@ export type AppHandlerDeps = {
   // A typed request: brain (or phrase matcher) → engine. See assistant.ts.
   assistantAsk: (text: string) => Promise<SkillResult>;
   recentActivity: (count: number) => ActivityEntry[];
+  // Local Whisper's files: whether they're here, and downloading them (ADR 0007).
+  whisperFiles: () => WhisperFiles;
+  downloadWhisper: () => Promise<Result<true>>;
 };
 
 // What the main window may ask for. Every argument arrives as `unknown` from the window and is
@@ -117,6 +121,14 @@ export function createAppHandlers(d: AppHandlerDeps) {
       d.isPackaged ? failed("That isn't available.") : d.runRequest(request),
 
     activity: (): ActivityEntry[] => d.recentActivity(RECENT_COUNT),
+
+    whisperFiles: (): WhisperFiles => d.whisperFiles(),
+
+    // Never waits for the download: the window follows it with whisperFiles.
+    downloadWhisper: (): Result<true> => {
+      void d.downloadWhisper();
+      return { ok: true, value: true };
+    },
   };
 }
 

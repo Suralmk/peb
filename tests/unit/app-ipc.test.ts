@@ -22,6 +22,7 @@ function setup(over: Partial<AppHandlerDeps> = {}) {
     asked: [] as string[],
     shortcuts: [] as string[],
     sounds: [] as string[],
+    whisperDownloads: 0,
   };
   const deps: AppHandlerDeps = {
     settings: createJsonStore(join(dir, "settings.json"), DEFAULT_SETTINGS, validateSettings),
@@ -59,6 +60,11 @@ function setup(over: Partial<AppHandlerDeps> = {}) {
     recentActivity: () => [
       { at: "2026-12-09T10:00:00.000Z", message: "Opened Spotify.", ok: true },
     ],
+    whisperFiles: () => ({ kind: "downloading", percent: 40 }),
+    downloadWhisper: () => {
+      calls.whisperDownloads += 1;
+      return new Promise(() => undefined); // Never ends: the handler must not wait for it.
+    },
     ...over,
   };
   return { handlers: createAppHandlers(deps), calls, deps };
@@ -167,11 +173,22 @@ describe("createAppHandlers", () => {
     expect(await handlers.pickFolder()).toBeNull();
   });
 
+  it("starts the Whisper download without waiting for it, and reports its state", () => {
+    const { handlers, calls } = setup();
+    expect(handlers.downloadWhisper()).toEqual({ ok: true, value: true });
+    expect(calls.whisperDownloads).toBe(1);
+    expect(handlers.whisperFiles()).toEqual({ kind: "downloading", percent: 40 });
+  });
+
   it("opens only known links", async () => {
     const { handlers, calls } = setup();
     await handlers.openLink("repo");
+    await handlers.openLink("releases");
     await expect(handlers.openLink("https://evil.example")).rejects.toThrow();
-    expect(calls.opened).toEqual(["https://github.com/Suralmk/peb"]);
+    expect(calls.opened).toEqual([
+      "https://github.com/Suralmk/peb",
+      "https://github.com/Suralmk/peb/releases",
+    ]);
   });
 
   it("opens the Windows microphone settings page", async () => {

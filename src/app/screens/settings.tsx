@@ -88,6 +88,13 @@ export function Settings() {
         <SettingsRow title="Peb" description="Open source desktop voice assistant">
           <div className="control-end row-description">Version {version}</div>
         </SettingsRow>
+        <SettingsRow title="Updates" description="See if there's a newer version">
+          <div className="control-end">
+            <Button variant="outline" onClick={() => void peb.openLink("releases")}>
+              Check for updates
+            </Button>
+          </div>
+        </SettingsRow>
       </GlassCard>
 
       <div className="screen__after screen__after--spaced">

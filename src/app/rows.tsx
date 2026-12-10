@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { isKeyProvider, type KeyProvider, type Settings } from "../shared/settings";
+import type { WhisperFiles } from "../shared/whisper-files";
+import { Button } from "./components/button";
 import { SettingsRow } from "./components/cards";
 import { ChoicePills, type Choice } from "./components/choice-pills";
 import { Select } from "./components/select";
@@ -95,13 +97,63 @@ export function BrainRow() {
 export function EarsRow() {
   const { settings, updateSettings } = useStore();
   return (
-    <SettingsRow title="Ears" description="Turns your voice into words">
-      <Select
-        label="Ears"
-        options={EARS_OPTIONS}
-        value={settings.ears}
-        onChange={(ears) => void updateSettings({ ears })}
-      />
+    <>
+      <SettingsRow title="Ears" description="Turns your voice into words">
+        <Select
+          label="Ears"
+          options={EARS_OPTIONS}
+          value={settings.ears}
+          onChange={(ears) => void updateSettings({ ears })}
+        />
+      </SettingsRow>
+      {settings.ears === "whisper-local" && <SpeechFilesRow />}
+    </>
+  );
+}
+
+// Local Whisper's files are downloaded on first use (ADR 0007). Shown only while they're missing.
+function SpeechFilesRow() {
+  const [files, setFiles] = useState<WhisperFiles | undefined>(undefined);
+  const downloading = files?.kind === "downloading";
+
+  useEffect(() => {
+    let live = true;
+    const read = () =>
+      void peb.whisperFiles().then((next) => {
+        if (live) setFiles(next);
+      });
+    read();
+    // Follow a running download; nothing to follow otherwise.
+    const timer = downloading ? setInterval(read, 500) : undefined;
+    return () => {
+      live = false;
+      if (timer !== undefined) clearInterval(timer);
+    };
+  }, [downloading]);
+
+  if (files === undefined || files.kind === "ready") return null;
+  const description =
+    files.kind === "failed"
+      ? files.message
+      : "About 160 MB, once, from GitHub and Hugging Face. Your voice stays here.";
+  return (
+    <SettingsRow title="Speech files" description={description}>
+      <div className="control-end">
+        <Button
+          variant="outline"
+          disabled={downloading}
+          onClick={() => {
+            setFiles({ kind: "downloading", percent: 0 });
+            void peb.downloadWhisper();
+          }}
+        >
+          {downloading
+            ? `Downloading ${String(files.percent)}%`
+            : files.kind === "failed"
+              ? "Try again"
+              : "Download"}
+        </Button>
+      </div>
     </SettingsRow>
   );
 }
