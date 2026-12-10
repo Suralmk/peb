@@ -144,6 +144,79 @@ describe("createVoice", () => {
     expect(h.pills.at(-1)).toBeUndefined();
   });
 
+  it("live ears: pieces go up while listening, and their words are used", async () => {
+    const pushed: number[] = [];
+    let transcribed = false;
+    const voice = createVoice({
+      setOrb: () => undefined,
+      showPill: () => undefined,
+      startCapture: () => undefined,
+      stopCapture: () => undefined,
+      transcribe: () => {
+        transcribed = true;
+        return Promise.resolve(ok("from the upload"));
+      },
+      live: () => ({
+        push: (samples) => pushed.push(samples.length),
+        finish: () => Promise.resolve(ok("open downloads")),
+        cancel: () => undefined,
+      }),
+      ask: (text) => Promise.resolve({ ok: true, message: `did ${text}` }),
+    });
+    voice.toggle();
+    voice.chunk(new Int16Array(160));
+    voice.chunk(new Int16Array(160));
+    await voice.audio(AUDIO);
+    expect(pushed).toEqual([160, 160]);
+    expect(transcribed).toBe(false);
+  });
+
+  it("live ears that fail fall back to sending the whole sentence", async () => {
+    const asked: string[] = [];
+    const voice = createVoice({
+      setOrb: () => undefined,
+      showPill: () => undefined,
+      startCapture: () => undefined,
+      stopCapture: () => undefined,
+      transcribe: () => Promise.resolve(ok("from the upload")),
+      live: () => ({
+        push: () => undefined,
+        finish: () => Promise.resolve(undefined),
+        cancel: () => undefined,
+      }),
+      ask: (text) => {
+        asked.push(text);
+        return Promise.resolve({ ok: true, message: "ok" });
+      },
+    });
+    voice.toggle();
+    await voice.audio(AUDIO);
+    expect(asked).toEqual(["from the upload"]);
+  });
+
+  it("listening again stops Peb speaking and closes a live session", () => {
+    let listened = 0;
+    let cancelled = 0;
+    const voice = createVoice({
+      setOrb: () => undefined,
+      showPill: () => undefined,
+      startCapture: () => undefined,
+      stopCapture: () => undefined,
+      transcribe: () => Promise.resolve(ok("x")),
+      live: () => ({
+        push: () => undefined,
+        finish: () => Promise.resolve(undefined),
+        cancel: () => (cancelled += 1),
+      }),
+      onListen: () => (listened += 1),
+      ask: () => Promise.resolve({ ok: true, message: "ok" }),
+    });
+    voice.toggle();
+    voice.problem("no-speech");
+    expect(listened).toBe(1);
+    expect(cancelled).toBe(1);
+  });
+
   it("a new request clears an old message's timer", async () => {
     const h = harness({ transcribe: () => Promise.resolve(ok("")) });
     h.voice.toggle();

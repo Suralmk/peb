@@ -54,9 +54,44 @@ export const WHISPER_DOWNLOAD_MESSAGES = {
   unpack: "I couldn't unpack the speech files. Try again.",
 };
 
+// Piper (local voice, v0.2.0): the Windows build from its last GitHub release (the project has
+// moved on and ships no newer Windows build; the SHA-256 was taken from the official release file)
+// and the en_US john voice from Hugging Face, pinned to the commit that added it.
+export const PIPER_SOURCES: readonly WhisperSource[] = [
+  {
+    file: "en_US-john-medium.onnx",
+    url: "https://huggingface.co/rhasspy/piper-voices/resolve/e70533d22ac02da609b7427dd1a8bd5349295e98/en/en_US/john/medium/en_US-john-medium.onnx",
+    sha256: "789c6c875726e627ddee93d51d8727859abe9c091c3d141591f4b83c2072e988",
+    size: 63_531_379,
+  },
+  {
+    file: "en_US-john-medium.onnx.json",
+    url: "https://huggingface.co/rhasspy/piper-voices/resolve/e70533d22ac02da609b7427dd1a8bd5349295e98/en/en_US/john/medium/en_US-john-medium.onnx.json",
+    sha256: "af60f177b6b550f3d7a302720c0fb89e7f94a82b5dca464775ef63b1c69ba09a",
+    size: 4965,
+  },
+  {
+    file: "piper_windows_amd64.zip",
+    url: "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip",
+    sha256: "f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea",
+    size: 22_477_236,
+    unzip: true,
+  },
+];
+
+export const PIPER_DOWNLOAD_MESSAGES = {
+  offline: "I couldn't download the voice files. Check your connection and try again.",
+  mismatch: "The download wasn't what I expected, so I deleted it. Try again later.",
+  unpack: "I couldn't unpack the voice files. Try again.",
+};
+
 export type WhisperDownloadDeps = {
-  dir: string; // models/whisper
+  dir: string; // models/whisper (or models/piper)
   sources?: readonly WhisperSource[];
+  // What to take out of the zip (paths inside it), and the file that shows it is unpacked.
+  members?: readonly string[];
+  unpacked?: string;
+  messages?: typeof WHISPER_DOWNLOAD_MESSAGES;
   // Streams url to file, reporting bytes as they arrive; resolves to the file's SHA-256.
   download: (url: string, file: string, onBytes: (count: number) => void) => Promise<string>;
   // Unpacks the given zip members into a folder, flat.
@@ -66,9 +101,11 @@ export type WhisperDownloadDeps = {
 
 export function createWhisperDownload(d: WhisperDownloadDeps) {
   const sources = d.sources ?? WHISPER_SOURCES;
+  const messages = d.messages ?? WHISPER_DOWNLOAD_MESSAGES;
+  const members = d.members ?? WHISPER_BIN_FILES.map((f) => `Release/${f}`);
   const bin = join(d.dir, "bin");
   const target = (s: WhisperSource) =>
-    s.unzip ? join(bin, "whisper-server.exe") : join(d.dir, s.file);
+    s.unzip ? join(bin, d.unpacked ?? "whisper-server.exe") : join(d.dir, s.file);
   let progress: WhisperFiles | undefined;
   let running: Promise<Result<true>> | undefined;
 
@@ -101,11 +138,11 @@ export function createWhisperDownload(d: WhisperDownloadDeps) {
         });
       } catch {
         rmSync(part, { force: true });
-        return failWith(WHISPER_DOWNLOAD_MESSAGES.offline);
+        return failWith(messages.offline);
       }
       if (hash !== source.sha256) {
         rmSync(part, { force: true });
-        return failWith(WHISPER_DOWNLOAD_MESSAGES.mismatch);
+        return failWith(messages.mismatch);
       }
       d.onChange(state());
 
@@ -113,13 +150,9 @@ export function createWhisperDownload(d: WhisperDownloadDeps) {
         const zip = join(d.dir, source.file);
         renameSync(part, zip);
         try {
-          await d.extract(
-            zip,
-            WHISPER_BIN_FILES.map((f) => `Release/${f}`),
-            bin,
-          );
+          await d.extract(zip, members, bin);
         } catch {
-          return failWith(WHISPER_DOWNLOAD_MESSAGES.unpack);
+          return failWith(messages.unpack);
         } finally {
           rmSync(zip, { force: true });
         }
@@ -145,4 +178,18 @@ export function createWhisperDownload(d: WhisperDownloadDeps) {
       return running;
     },
   };
+}
+
+// Piper's files: the voice next to the folder, and the whole piper folder of the zip (the program,
+// its libraries and the espeak-ng data it needs) in bin/.
+export function createPiperDownload(
+  d: Omit<WhisperDownloadDeps, "sources" | "members" | "unpacked" | "messages">,
+) {
+  return createWhisperDownload({
+    ...d,
+    sources: PIPER_SOURCES,
+    members: ["piper"],
+    unpacked: "piper.exe",
+    messages: PIPER_DOWNLOAD_MESSAGES,
+  });
 }

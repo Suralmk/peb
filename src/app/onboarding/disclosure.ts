@@ -1,8 +1,18 @@
-import type { BrainProvider, EarsProvider } from "../../shared/settings";
+import type { BrainProvider, EarsProvider, VoiceProvider } from "../../shared/settings";
 import { PROVIDER_NAMES } from "../options";
 
 // One plain line saying what leaves the computer for the chosen providers (safety rule 5).
-export function disclosure(brain: BrainProvider, ears: EarsProvider): string {
+export function disclosure(
+  brain: BrainProvider,
+  ears: EarsProvider,
+  voice: VoiceProvider = "off",
+): string {
+  const base = brainAndEars(brain, ears);
+  if (voice === "off" || voice === "piper-local") return base;
+  return `${base} What I say back is sent to ${PROVIDER_NAMES[voice]} to make my voice.`;
+}
+
+function brainAndEars(brain: BrainProvider, ears: EarsProvider): string {
   const brainCloud = brain !== "ollama";
   const earsCloud = ears !== "whisper-local";
   const b = PROVIDER_NAMES[brain];

@@ -2,6 +2,7 @@ import "./orb.css";
 import { playDoneSound } from "./done-sound";
 import { createHoverReport } from "./hover-report";
 import { createListener } from "./listen";
+import { createSpeechPlayer } from "./speech";
 import { peb } from "./peb";
 import type { Settings } from "../shared/settings";
 
@@ -62,10 +63,22 @@ const listener = createListener({
   onAudio: (samples) => {
     peb.orb.audio(samples);
   },
+  onChunk: (samples) => {
+    peb.orb.audioChunk(samples);
+  },
   onProblem: (problem) => {
     peb.orb.problem(problem);
   },
 });
+// Spoken answers. Listening again stops Peb mid-sentence.
+const speech = createSpeechPlayer((id) => {
+  peb.orb.spoken(id);
+});
+peb.orb.onSpeak((line) => {
+  void speech.play(line.id, line.audio);
+});
+peb.orb.onSpeakStop(speech.stop);
+
 peb.orb.onCapture((command) => {
   if (command === "start") listener.start();
   else listener.stop();

@@ -1,5 +1,10 @@
 import { app, BrowserWindow, ipcMain, screen } from "electron";
-import { isCaptureProblem, type CaptureCommand, type CaptureProblem } from "../shared/voice";
+import {
+  isCaptureProblem,
+  isSpeechId,
+  type CaptureCommand,
+  type CaptureProblem,
+} from "../shared/voice";
 import { IPC } from "../shared/ipc";
 import type { OrbState } from "../shared/orb";
 import type { OrbLook, Settings } from "../shared/settings";
@@ -19,6 +24,8 @@ export type OrbWindow = {
   setPill: (pill: Pill | undefined) => void;
   capture: (command: CaptureCommand) => void;
   setDoneSound: (sound: Settings["doneSound"]) => void;
+  speak: (id: number, audio: Uint8Array) => void;
+  stopSpeaking: () => void;
 };
 
 export function createOrbWindow(o: {
@@ -28,6 +35,8 @@ export function createOrbWindow(o: {
   onClick: () => void;
   onAudio: (samples: Int16Array) => void;
   onProblem: (problem: CaptureProblem) => void;
+  onAudioChunk: (samples: Int16Array) => void;
+  onSpoken: (id: number) => void;
 }): OrbWindow {
   const window = new BrowserWindow(createOrbWindowOptions(preloadPath("orb")));
   let state = o.initialState;
@@ -112,6 +121,15 @@ export function createOrbWindow(o: {
     if (samples === undefined) o.onProblem("no-speech");
     else o.onAudio(samples);
   });
+  ipcMain.on(IPC.orbAudioChunk, (event, value: unknown) => {
+    if (event.sender !== window.webContents) return;
+    const samples = parseSpeechAudio(value);
+    if (samples !== undefined) o.onAudioChunk(samples);
+  });
+  ipcMain.on(IPC.orbSpoken, (event, value: unknown) => {
+    if (event.sender !== window.webContents || !isSpeechId(value)) return;
+    o.onSpoken(value);
+  });
   ipcMain.on(IPC.orbProblem, (event, value: unknown) => {
     if (event.sender !== window.webContents || !isCaptureProblem(value)) return;
     o.onProblem(value);
@@ -162,6 +180,13 @@ export function createOrbWindow(o: {
     setDoneSound: (sound) => {
       doneSound = sound;
       send(IPC.orbSound, sound);
+    },
+    speak: (id, audio) => {
+      // A plain ArrayBuffer copy: structured clone sends it whole to the page.
+      send(IPC.orbSpeak, { id, audio: audio.slice().buffer });
+    },
+    stopSpeaking: () => {
+      send(IPC.orbSpeakStop, null);
     },
   };
 }

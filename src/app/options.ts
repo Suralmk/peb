@@ -4,6 +4,8 @@ import { BRAIN_PROVIDER_NAMES } from "../shared/settings";
 import type {
   BrainProvider,
   EarsProvider,
+  KeyProvider,
+  VoiceProvider,
   OrbGlow,
   OrbIdle,
   OrbPosition,
@@ -12,10 +14,12 @@ import type {
 } from "../shared/settings";
 
 // Option wording shared by setup and Settings (Settings mirrors setup).
-export const PROVIDER_NAMES: Record<BrainProvider | EarsProvider, string> = {
+export const PROVIDER_NAMES: Record<BrainProvider | EarsProvider | KeyProvider, string> = {
   ...BRAIN_PROVIDER_NAMES,
   "whisper-local": "Whisper",
   deepgram: "Deepgram",
+  elevenlabs: "ElevenLabs",
+  minimax: "MiniMax",
 };
 
 export const BRAIN_OPTIONS: Choice<BrainProvider>[] = [
@@ -74,4 +78,10 @@ export const EDITOR_OPTIONS: Choice<Editor>[] = [
   { value: "none", label: "None" },
 ];
 
-export const VOICE_OPTIONS: Choice<"off">[] = [{ value: "off", label: "Off (coming later)" }];
+export const VOICE_OPTIONS: Choice<VoiceProvider>[] = [
+  { value: "off", label: "Off" },
+  { value: "deepgram", label: "Deepgram" },
+  { value: "elevenlabs", label: "ElevenLabs" },
+  { value: "minimax", label: "MiniMax" },
+  { value: "piper-local", label: "Piper (on this computer)" },
+];

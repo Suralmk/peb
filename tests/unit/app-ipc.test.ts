@@ -54,6 +54,8 @@ function setup(over: Partial<AppHandlerDeps> = {}) {
       return Promise.resolve({ ok: true, message: "Done." });
     },
     conversation: () => [],
+    voiceFiles: () => ({ kind: "ready" }),
+    downloadVoice: () => Promise.resolve({ ok: true, value: true }),
     assistantAsk: (text) => {
       calls.asked.push(text);
       return Promise.resolve({ ok: true, message: "Asked." });

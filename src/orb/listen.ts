@@ -4,6 +4,8 @@ import { openMicrophone, type Microphone } from "./microphone";
 
 // Less than this much audio when stopped early counts as nothing said.
 const MIN_SPEECH_MS = 300;
+// Live ears get the sentence in pieces about this long while it is said.
+const CHUNK_MS = 100;
 
 const rmsOf = (frame: Float32Array): number => {
   let sum = 0;
@@ -29,17 +31,25 @@ const toInt16 = (frames: Float32Array[]): Int16Array<ArrayBuffer> => {
 export function createListener(o: {
   onLevel: (rms: number) => void;
   onAudio: (samples: ArrayBuffer) => void;
+  // Pieces of the sentence as it is said, unchanged (no level boost), for live ears.
+  onChunk: (samples: ArrayBuffer) => void;
   onProblem: (problem: CaptureProblem) => void;
 }): { start: () => void; stop: () => void } {
   let mic: Microphone | undefined;
   let frames: Float32Array[] = [];
+  let chunk: Float32Array[] = [];
   let active = false;
+  const flushChunk = (): void => {
+    if (chunk.length > 0) o.onChunk(toInt16(chunk).buffer);
+    chunk = [];
+  };
   let detector = createSpeechEnd();
   let loudest = 0;
 
   const finish = (outcome: "audio" | CaptureProblem): void => {
     if (!active) return;
     active = false;
+    flushChunk();
     mic?.close();
     mic = undefined;
     o.onLevel(0);
@@ -57,11 +67,14 @@ export function createListener(o: {
       if (active) return;
       active = true;
       frames = [];
+      chunk = [];
       loudest = 0;
       detector = createSpeechEnd();
       openMicrophone((frame) => {
         if (!active) return;
         frames.push(frame);
+        chunk.push(frame);
+        if (chunk.length * FRAME_MS >= CHUNK_MS) flushChunk();
         const rms = rmsOf(frame);
         loudest = Math.max(loudest, rms);
         o.onLevel(rms);

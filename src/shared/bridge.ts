@@ -7,7 +7,7 @@ import type { Memory, NamedFolder } from "./memory";
 import type { OrbState } from "./orb";
 import type { Result } from "./result";
 import type { KeyProvider, OrbLook, Settings } from "./settings";
-import type { CaptureCommand, CaptureProblem, Pill } from "./voice";
+import type { CaptureCommand, CaptureProblem, Pill, SpeechLine } from "./voice";
 
 // What each window can reach through its preload, as `window.peb`.
 export type OrbBridge = {
@@ -25,6 +25,12 @@ export type OrbBridge = {
     onSound: (callback: (sound: Settings["doneSound"]) => void) => void;
     // The recorded sentence: 16 kHz mono 16-bit samples.
     audio: (samples: ArrayBuffer) => void;
+    // Pieces of the sentence while it is said (16 kHz mono 16-bit), for live ears.
+    audioChunk: (samples: ArrayBuffer) => void;
+    // Spoken answers: play a line, stop playing, and say when a line has finished.
+    onSpeak: (callback: (line: SpeechLine) => void) => void;
+    onSpeakStop: (callback: () => void) => void;
+    spoken: (id: number) => void;
     problem: (problem: CaptureProblem) => void;
   };
 };
@@ -52,6 +58,8 @@ export type AppBridge = {
   activity: () => Promise<ActivityEntry[]>;
   whisperFiles: () => Promise<WhisperFiles>;
   downloadWhisper: () => Promise<Result<true>>;
+  voiceFiles: () => Promise<WhisperFiles>;
+  downloadVoice: () => Promise<Result<true>>;
 };
 
 export const APP_BRIDGE_METHODS = [
@@ -74,6 +82,8 @@ export const APP_BRIDGE_METHODS = [
   "activity",
   "whisperFiles",
   "downloadWhisper",
+  "voiceFiles",
+  "downloadVoice",
 ] as const satisfies readonly (keyof AppBridge)[];
 
 export const appChannel = (method: keyof AppBridge): string => `app:${method}`;

@@ -2,6 +2,7 @@ import type { OrbState } from "../shared/orb";
 import type { Result } from "../shared/result";
 import type { Pill } from "../shared/voice";
 import type { Answer } from "../shared/answer";
+import type { LiveEars } from "./ears";
 
 export const VOICE_MESSAGES = {
   listening: "Listening…",
@@ -26,9 +27,18 @@ export function createVoice(o: {
   startCapture: () => void;
   stopCapture: () => void;
   transcribe: (samples: Int16Array) => Promise<Result<string>>;
+  // Live ears for one sentence (Deepgram), opened when listening starts; undefined without them.
+  live?: () => LiveEars | undefined;
+  // Called when listening starts: stops Peb mid-sentence and warms up the brain's connection.
+  onListen?: () => void;
   ask: (text: string) => Promise<Answer>;
 }) {
   let state: VoiceState = "idle";
+  let live: LiveEars | undefined;
+  const dropLive = (): void => {
+    live?.cancel();
+    live = undefined;
+  };
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
   const pill = (next: Pill | undefined): void => {
@@ -58,9 +68,17 @@ export function createVoice(o: {
         return;
       }
       state = "listening";
+      o.onListen?.();
+      dropLive();
+      live = o.live?.();
       o.setOrb("listening");
       pill({ mode: "listening", text: VOICE_MESSAGES.listening });
       o.startCapture();
+    },
+
+    // A piece of the sentence while it is said, for live ears.
+    chunk: (samples: Int16Array): void => {
+      if (state === "listening") live?.push(samples);
     },
 
     // The recorded sentence from the orb window.
@@ -69,7 +87,13 @@ export function createVoice(o: {
       state = "busy";
       o.setOrb("working");
       try {
-        const words = await o.transcribe(samples);
+        const session = live;
+        live = undefined;
+        // Live words if they came; otherwise the whole sentence goes the ordinary way.
+        const words =
+          session === undefined
+            ? await o.transcribe(samples)
+            : ((await session.finish()) ?? (await o.transcribe(samples)));
         if (!words.ok) {
           finishWith(words.error);
           return;
@@ -96,6 +120,7 @@ export function createVoice(o: {
     // The orb window couldn't record: nothing was said, or the microphone isn't available.
     problem: (problem: VoiceProblem): void => {
       if (state !== "listening") return;
+      dropLive();
       finishWith(problem === "mic" ? VOICE_MESSAGES.mic : VOICE_MESSAGES.noSpeech);
     },
   };

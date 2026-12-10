@@ -4,6 +4,8 @@ import { bool, intRange, isRecord, oneOf, shape, text, type Check } from "./vali
 
 export const BRAIN_PROVIDERS = ["openai", "anthropic", "gemini", "ollama"] as const;
 export const EARS_PROVIDERS = ["whisper-local", "openai", "deepgram"] as const;
+// Spoken answers (v0.2.0): off, a cloud voice with the user's key, or Piper on this computer.
+export const VOICE_PROVIDERS = ["off", "deepgram", "elevenlabs", "minimax", "piper-local"] as const;
 export const SENSITIVITIES = ["strict", "balanced", "relaxed"] as const;
 export const DONE_SOUNDS = ["chime", "pop", "silent"] as const;
 export const ORB_POSITIONS = ["left", "center", "right"] as const;
@@ -12,7 +14,14 @@ export const ORB_GLOWS = ["soft", "normal", "bright"] as const;
 export const ORB_IDLES = ["visible", "fade", "hide"] as const;
 
 // Cloud providers that need the user's own API key.
-export const KEY_PROVIDERS = ["openai", "anthropic", "gemini", "deepgram"] as const;
+export const KEY_PROVIDERS = [
+  "openai",
+  "anthropic",
+  "gemini",
+  "deepgram",
+  "elevenlabs",
+  "minimax",
+] as const;
 export type KeyProvider = (typeof KEY_PROVIDERS)[number];
 export const isKeyProvider = (value: unknown): value is KeyProvider =>
   typeof value === "string" && (KEY_PROVIDERS as readonly string[]).includes(value);
@@ -27,6 +36,7 @@ export const BRAIN_PROVIDER_NAMES: Record<BrainProvider, string> = {
   ollama: "Ollama",
 };
 export type EarsProvider = (typeof EARS_PROVIDERS)[number];
+export type VoiceProvider = (typeof VOICE_PROVIDERS)[number];
 export type OrbPosition = (typeof ORB_POSITIONS)[number];
 export type OrbSize = (typeof ORB_SIZES)[number];
 export type OrbGlow = (typeof ORB_GLOWS)[number];
@@ -41,6 +51,7 @@ export type OrbLook = { position: OrbPosition; size: OrbSize; glow: OrbGlow; idl
 export type Settings = {
   brain: BrainProvider;
   ears: EarsProvider;
+  voice: VoiceProvider;
   wakeWord: string;
   sensitivity: (typeof SENSITIVITIES)[number];
   doneSound: (typeof DONE_SOUNDS)[number];
@@ -56,6 +67,7 @@ export type Settings = {
 export const DEFAULT_SETTINGS: Settings = {
   brain: "openai",
   ears: "whisper-local",
+  voice: "off",
   wakeWord: "Hey Peb",
   sensitivity: "balanced",
   doneSound: "chime",
@@ -74,6 +86,7 @@ export const DEFAULT_SETTINGS: Settings = {
 const checkSettings: Check = shape({
   brain: oneOf(BRAIN_PROVIDERS),
   ears: oneOf(EARS_PROVIDERS),
+  voice: oneOf(VOICE_PROVIDERS),
   wakeWord: text(1, 40),
   sensitivity: oneOf(SENSITIVITIES),
   doneSound: oneOf(DONE_SOUNDS),

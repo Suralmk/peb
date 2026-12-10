@@ -41,6 +41,9 @@ export type AppHandlerDeps = {
   // Local Whisper's files: whether they're here, and downloading them (ADR 0007).
   whisperFiles: () => WhisperFiles;
   downloadWhisper: () => Promise<Result<true>>;
+  // Piper's files (local voice), the same way.
+  voiceFiles: () => WhisperFiles;
+  downloadVoice: () => Promise<Result<true>>;
 };
 
 // What the main window may ask for. Every argument arrives as `unknown` from the window and is
@@ -132,6 +135,13 @@ export function createAppHandlers(d: AppHandlerDeps) {
     // Never waits for the download: the window follows it with whisperFiles.
     downloadWhisper: (): Result<true> => {
       void d.downloadWhisper();
+      return { ok: true, value: true };
+    },
+
+    voiceFiles: (): WhisperFiles => d.voiceFiles(),
+
+    downloadVoice: (): Result<true> => {
+      void d.downloadVoice();
       return { ok: true, value: true };
     },
   };

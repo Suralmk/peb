@@ -43,7 +43,7 @@ export function Settings() {
         <EarsRow />
         <VoiceRow />
       </GlassCard>
-      <p className="screen__note">{disclosure(settings.brain, settings.ears)}</p>
+      <p className="screen__note">{disclosure(settings.brain, settings.ears, settings.voice)}</p>
 
       <SectionLabel>Listening</SectionLabel>
       <GlassCard>

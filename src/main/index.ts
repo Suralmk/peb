@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
@@ -29,7 +29,12 @@ import { createKeyStore } from "./store/key-store";
 import { downloadFile } from "./download-file";
 import { unzip } from "./os/unzip";
 import { createTimers, timerMessage } from "./timers";
-import { createWhisperDownload } from "./whisper-download";
+import { createPiperDownload, createWhisperDownload } from "./whisper-download";
+import { createSpeaker } from "./speaker";
+import { createVoiceOut } from "./voice-out";
+import { runProgram } from "./os/run-program";
+import { prewarm, prewarmUrls } from "./prewarm";
+import type { LiveSocket } from "../providers/stt/deepgram-live";
 import { createTray, type PebTray } from "./tray";
 import { createVoice } from "./voice";
 import { createVoiceShortcut } from "./voice-shortcut";
@@ -113,6 +118,13 @@ function start(): void {
       voiceLog(`problem ${problem}`);
       voice.problem(problem);
     },
+    onAudioChunk: (samples) => {
+      voice.chunk(samples);
+    },
+    onSpoken: (id) => {
+      voiceLog(`spoken ${String(id)}`);
+      speaker.spoken(id);
+    },
   });
   const presence = createOrbPresence(orbWindow.setVisible);
 
@@ -138,6 +150,7 @@ function start(): void {
         new Notification({ title: "Peb", body: message, silent: true }).show();
       }
       orbState.set("done");
+      void speaker.say(message);
       orbWindow.setPill({ mode: "message", text: message });
       if (timerPillHide !== undefined) clearTimeout(timerPillHide);
       timerPillHide = setTimeout(() => {
@@ -196,6 +209,8 @@ function start(): void {
   const converse = async (text: string): Promise<Answer> => {
     const answer = await assistant.ask(text, conversation.history());
     conversation.add(text, answer);
+    // Peb says its answer out loud when a voice is chosen (Settings → Voice).
+    void speaker.say(answer.message);
     return answer;
   };
 
@@ -228,14 +243,59 @@ function start(): void {
     extract: unzip,
     onChange: () => undefined, // The window asks for the state while it shows a download.
   });
+  // Chromium's network stack for the internet, so the system proxy settings apply.
+  const cloudFetch: typeof fetch = (input, init) =>
+    net.fetch(input instanceof URL ? input.toString() : input, init);
   const ears = createEars({
     provider: () => settings.get().ears,
     keyFor: (provider) => keys.read(provider),
     whisperUrl: whisper.url,
-    // Node's fetch for the local server on 127.0.0.1; Chromium's for the internet, so the
-    // system proxy settings apply.
+    // Node's fetch for the local server on 127.0.0.1.
     localFetch: (input, init) => fetch(input, init),
-    cloudFetch: (input, init) => net.fetch(input instanceof URL ? input.toString() : input, init),
+    cloudFetch,
+    // Live Deepgram: Node's WebSocket, with the key as a subprotocol (deepgram-live.ts).
+    connect: (url, protocols) => new WebSocket(url, protocols) as unknown as LiveSocket,
+  });
+
+  // Peb's voice (v0.2.0): a cloud voice with the user's key, or Piper on this computer, whose
+  // files are downloaded on first use like Whisper's.
+  const piperDir = join(models, "piper");
+  const piperDownload = createPiperDownload({
+    dir: piperDir,
+    download: (url, file, onBytes) =>
+      downloadFile((u, signal) => net.fetch(u, { signal }), url, file, onBytes),
+    extract: unzip,
+    onChange: () => undefined,
+  });
+  const voiceOut = createVoiceOut({
+    keyFor: (provider) => keys.read(provider),
+    cloudFetch,
+    piper: {
+      files: () => ({
+        exe: join(piperDir, "bin", "piper.exe"),
+        model: join(piperDir, "en_US-john-medium.onnx"),
+        config: join(piperDir, "en_US-john-medium.onnx.json"),
+      }),
+      exists: existsSync,
+      readText: (path) => readFileSync(path, "utf8"),
+      run: runProgram,
+    },
+  });
+  let speakerPillHide: ReturnType<typeof setTimeout> | undefined;
+  const speaker = createSpeaker({
+    provider: () => settings.get().voice,
+    synthesize: voiceOut.synthesize,
+    play: orbWindow.speak,
+    stopPlaying: orbWindow.stopSpeaking,
+    hold: orbState.hold,
+    release: orbState.release,
+    onProblem: (message) => {
+      orbWindow.setPill({ mode: "message", text: message });
+      if (speakerPillHide !== undefined) clearTimeout(speakerPillHide);
+      speakerPillHide = setTimeout(() => {
+        orbWindow.setPill(undefined);
+      }, TIMER_PILL_MS);
+    },
   });
   // Development builds log each voice step to the terminal, to see where a spoken request stops.
   const voiceLog = (line: string): void => {
@@ -257,6 +317,11 @@ function start(): void {
       orbWindow.capture("stop");
     },
     transcribe: ears.transcribe,
+    live: ears.live,
+    onListen: () => {
+      speaker.stop();
+      prewarm(cloudFetch, prewarmUrls(settings.get().brain, settings.get().voice));
+    },
     ask: converse,
   });
   const shortcut = createVoiceShortcut({
@@ -303,6 +368,8 @@ function start(): void {
       recentActivity: activity.recent,
       whisperFiles: whisperDownload.state,
       downloadWhisper: whisperDownload.start,
+      voiceFiles: piperDownload.state,
+      downloadVoice: piperDownload.start,
     }),
     appWindow,
   );

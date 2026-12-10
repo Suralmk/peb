@@ -16,6 +16,25 @@ export const isCaptureCommand = (v: unknown): v is CaptureCommand => v === "star
 export const isCaptureProblem = (v: unknown): v is CaptureProblem =>
   v === "no-speech" || v === "mic";
 
+// One line for the orb window to play: an id (to report back when it ends) and a complete WAV or
+// MP3 file. Checked on both sides.
+export const MAX_SPEECH_BYTES = 8 * 1024 * 1024;
+export type SpeechLine = { id: number; audio: ArrayBuffer };
+export function isSpeechLine(value: unknown): value is SpeechLine {
+  if (typeof value !== "object" || value === null) return false;
+  const { id, audio } = value as Record<string, unknown>;
+  return (
+    typeof id === "number" &&
+    Number.isSafeInteger(id) &&
+    id > 0 &&
+    audio instanceof ArrayBuffer &&
+    audio.byteLength > 0 &&
+    audio.byteLength <= MAX_SPEECH_BYTES
+  );
+}
+export const isSpeechId = (v: unknown): v is number =>
+  typeof v === "number" && Number.isSafeInteger(v) && v > 0;
+
 // What the listening pill shows. `listening` adds the live waveform.
 export type PillMode = "listening" | "words" | "message";
 export type Pill = { mode: PillMode; text: string };

@@ -1,4 +1,5 @@
 import { deepgram } from "../providers/stt/deepgram";
+import { openDeepgramLive, type ConnectSocket } from "../providers/stt/deepgram-live";
 import type { SttError, SttProvider } from "../providers/stt/types";
 import { createWhisperLocal } from "../providers/stt/whisper-local";
 import { fail, ok, type Result } from "../shared/result";
@@ -50,6 +51,12 @@ const CLOUD_EARS: Partial<
   deepgram: { provider: deepgram, key: "deepgram", name: "Deepgram" },
 };
 
+export type LiveEars = {
+  push: (samples: Int16Array) => void;
+  finish: () => Promise<Result<string> | undefined>;
+  cancel: () => void;
+};
+
 // Turns one recorded sentence into words with the chosen ears. Returns the words (possibly empty)
 // or a plain message for the user.
 export function createEars(o: {
@@ -59,8 +66,29 @@ export function createEars(o: {
   // Loopback requests (local Whisper) and internet requests (cloud ears, through the system proxy).
   localFetch: typeof fetch;
   cloudFetch: typeof fetch;
-}): { transcribe: (samples: Int16Array) => Promise<Result<string>> } {
+  // Opens a WebSocket for live ears (Deepgram). Without it, the whole sentence is sent at the end.
+  connect?: ConnectSocket;
+}): {
+  transcribe: (samples: Int16Array) => Promise<Result<string>>;
+  live: () => LiveEars | undefined;
+} {
   return {
+    // Live ears for one sentence, when the chosen ears have them and a key is saved.
+    live: () => {
+      if (o.provider() !== "deepgram" || o.connect === undefined) return undefined;
+      const key = o.keyFor("deepgram");
+      if (key === undefined || key === "") return undefined;
+      const session = openDeepgramLive({ key, connect: o.connect });
+      return {
+        push: session.push,
+        cancel: session.cancel,
+        // The words, or undefined: then the whole recording goes the ordinary way.
+        finish: async () => {
+          const reply = await session.finish();
+          return reply.kind === "text" ? ok(reply.text) : undefined;
+        },
+      };
+    },
     transcribe: async (samples) => {
       const chosen = o.provider();
       const signal = AbortSignal.timeout(EARS_TIMEOUT_MS);

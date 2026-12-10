@@ -5,7 +5,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { downloadFile } from "../../src/main/download-file";
 import {
+  createPiperDownload,
   createWhisperDownload,
+  PIPER_SOURCES,
   WHISPER_BIN_FILES,
   WHISPER_DOWNLOAD_MESSAGES,
   type WhisperSource,
@@ -162,5 +164,38 @@ describe("downloadFile", () => {
         () => undefined,
       ),
     ).rejects.toThrow();
+  });
+});
+
+describe("createPiperDownload", () => {
+  it("pins every Piper file to https and a SHA-256", () => {
+    for (const s of PIPER_SOURCES) {
+      expect(s.url.startsWith("https://")).toBe(true);
+      expect(s.sha256).toMatch(/^[0-9a-f]{64}$/);
+    }
+  });
+
+  it("unpacks the zip's piper folder into bin and says ready once piper.exe is there", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "peb-piper-"));
+    const extracted: { members: readonly string[]; to: string }[] = [];
+    const download = createPiperDownload({
+      dir,
+      download: (_url, file) => {
+        writeFileSync(file, "x");
+        const source = PIPER_SOURCES.find((s) => file.endsWith(`${s.file}.part`));
+        return Promise.resolve(source?.sha256 ?? "");
+      },
+      extract: (_zip, members, to) => {
+        extracted.push({ members, to });
+        mkdirSync(to, { recursive: true });
+        writeFileSync(join(to, "piper.exe"), "exe");
+        return Promise.resolve();
+      },
+      onChange: () => undefined,
+    });
+    expect(download.state()).toEqual({ kind: "missing" });
+    expect(await download.start()).toEqual({ ok: true, value: true });
+    expect(extracted).toEqual([{ members: ["piper"], to: join(dir, "bin") }]);
+    expect(download.state()).toEqual({ kind: "ready" });
   });
 });

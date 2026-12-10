@@ -113,13 +113,30 @@ export function EarsRow() {
 
 // Local Whisper's files are downloaded on first use (ADR 0007). Shown only while they're missing.
 function SpeechFilesRow() {
+  return (
+    <FilesRow
+      title="Speech files"
+      size="About 160 MB, once, from GitHub and Hugging Face. Your voice stays here."
+      read={peb.whisperFiles}
+      start={peb.downloadWhisper}
+    />
+  );
+}
+
+function FilesRow(props: {
+  title: string;
+  size: string;
+  read: () => Promise<WhisperFiles>;
+  start: () => Promise<unknown>;
+}) {
+  const { read: readFiles, start } = props;
   const [files, setFiles] = useState<WhisperFiles | undefined>(undefined);
   const downloading = files?.kind === "downloading";
 
   useEffect(() => {
     let live = true;
     const read = () =>
-      void peb.whisperFiles().then((next) => {
+      void readFiles().then((next) => {
         if (live) setFiles(next);
       });
     read();
@@ -129,22 +146,19 @@ function SpeechFilesRow() {
       live = false;
       if (timer !== undefined) clearInterval(timer);
     };
-  }, [downloading]);
+  }, [downloading, readFiles]);
 
   if (files === undefined || files.kind === "ready") return null;
-  const description =
-    files.kind === "failed"
-      ? files.message
-      : "About 160 MB, once, from GitHub and Hugging Face. Your voice stays here.";
+  const description = files.kind === "failed" ? files.message : props.size;
   return (
-    <SettingsRow title="Speech files" description={description}>
+    <SettingsRow title={props.title} description={description}>
       <div className="control-end">
         <Button
           variant="outline"
           disabled={downloading}
           onClick={() => {
             setFiles({ kind: "downloading", percent: 0 });
-            void peb.downloadWhisper();
+            void start();
           }}
         >
           {downloading
@@ -159,24 +173,41 @@ function SpeechFilesRow() {
 }
 
 export function VoiceRow() {
+  const { settings, updateSettings } = useStore();
   return (
-    <SettingsRow title="Voice" description="Spoken replies">
-      <Select
-        label="Voice"
-        options={VOICE_OPTIONS}
-        value="off"
-        onChange={() => undefined}
-        disabled
-      />
-    </SettingsRow>
+    <>
+      <SettingsRow title="Voice" description="Says results and answers out loud">
+        <Select
+          label="Voice"
+          options={VOICE_OPTIONS}
+          value={settings.voice}
+          onChange={(voice) => void updateSettings({ voice })}
+        />
+      </SettingsRow>
+      {settings.voice === "piper-local" && <VoiceFilesRow />}
+    </>
   );
 }
 
-// The providers that need a key for the current choices: the brain's, then the ears' if different.
+// Piper's files are downloaded on first use, like Whisper's. Shown only while they're missing.
+function VoiceFilesRow() {
+  return (
+    <FilesRow
+      title="Voice files"
+      size="About 85 MB, once, from GitHub and Hugging Face. What I say stays here."
+      read={peb.voiceFiles}
+      start={peb.downloadVoice}
+    />
+  );
+}
+
+// The providers that need a key for the current choices: the brain's, the ears' and the voice's,
+// each once.
 export function keyProviders(settings: Settings): KeyProvider[] {
   const list: KeyProvider[] = [];
-  if (isKeyProvider(settings.brain)) list.push(settings.brain);
-  if (isKeyProvider(settings.ears) && settings.ears !== settings.brain) list.push(settings.ears);
+  for (const provider of [settings.brain, settings.ears, settings.voice]) {
+    if (isKeyProvider(provider) && !list.includes(provider)) list.push(provider);
+  }
   return list;
 }
 
