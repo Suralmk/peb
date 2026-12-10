@@ -110,7 +110,7 @@ describe("createAssistant", () => {
       "I couldn't reach Ollama. Make sure it's running, then try again.",
     );
     expect(await msg({ kind: "error", error: "missing-model" }, "ollama")).toBe(
-      "Ollama needs the qwen3 model first. Download it in Ollama, then try again.",
+      "Ollama needs the qwen3:4b model first. Download it in Ollama, then try again.",
     );
     expect(await msg({ kind: "error", error: "failed" })).toBe(
       "OpenAI didn't give me an answer I can use. Try again.",

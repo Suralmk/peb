@@ -197,7 +197,8 @@ describe("request shapes", () => {
     expect(f.calls[0]?.url).toBe("http://127.0.0.1:11434/api/chat");
     expect(JSON.stringify(headersOf(f.calls[0]))).not.toMatch(/authorization|api-key/i);
     expect(bodyOf(f.calls[0])).toMatchObject({
-      model: "qwen3",
+      model: "qwen3:4b",
+      think: false,
       stream: false,
       tools: [
         { type: "function", function: { name: "open_app", parameters: TOOLS[0]?.parameters } },
