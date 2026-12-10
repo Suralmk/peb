@@ -1,7 +1,9 @@
+import type { SavedRequest } from "../shared/memory";
 import type { OrbState } from "../shared/orb";
 import { BRAIN_PROVIDER_NAMES, type BrainProvider } from "../shared/settings";
 import { matchPhrase } from "../skills/matcher";
 import { OLLAMA_MODEL } from "../providers/llm/ollama";
+import { isRecord } from "../shared/validate";
 import { failed, type SkillResult } from "../skills/skill";
 import type { BrainChoice } from "./brain";
 
@@ -38,6 +40,11 @@ export function createAssistant(o: {
   folderNames: () => readonly string[];
   run: (request: unknown) => Promise<SkillResult>;
   setOrb: (state: OrbState) => void;
+  // Learned shortcuts (phase 7): recalled before the brain, recorded after it gets one right.
+  learner?: {
+    recall: (text: string) => SavedRequest | undefined;
+    record: (text: string, request: SavedRequest, message: string) => void;
+  };
 }): { ask: (text: string) => Promise<SkillResult> } {
   const answer = (message: string): SkillResult => {
     o.setOrb("idle");
@@ -47,8 +54,18 @@ export function createAssistant(o: {
   return {
     ask: async (text) => {
       o.setOrb("working");
+      const shortcut = o.learner?.recall(text);
+      if (shortcut !== undefined) return o.run(shortcut);
+
       const choice = await o.brain.choose(text);
-      if (choice.kind === "request") return o.run(choice.request);
+      if (choice.kind === "request") {
+        const result = await o.run(choice.request);
+        const { skill, params } = choice.request;
+        // Only a request the engine accepted and ran is worth remembering.
+        if (result.ok && isRecord(params))
+          o.learner?.record(text, { skill, params }, result.message);
+        return result;
+      }
       if (choice.kind === "text")
         return answer("I can't do that yet. You can see what I can do in Skills.");
       if (choice.kind === "many") return answer("I can only do one thing at a time for now.");

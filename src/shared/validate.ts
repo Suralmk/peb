@@ -55,3 +55,9 @@ export const list =
     }
     return undefined;
   };
+
+// A field that may be left out; when present it must pass the check.
+export const maybe =
+  (check: Check): Check =>
+  (v, p) =>
+    v === undefined ? undefined : check(v, p);

@@ -118,7 +118,9 @@ Stored locally in `src/memory/`:
 
 - **Profile**: name, code editor and similar preferences from setup.
 - **Named folders**: "portfolio" means a specific path.
-- **Learned habits**: patterns Peb picks up over time.
+- **Learned shortcuts** (`src/memory/learning.ts`): a sentence that led the brain to the same
+  successful request twice runs that request directly from then on, without the brain (and
+  without sending the sentence to a cloud brain). Only while "Keep learning" is on.
 
 The Memory tab lets the user see, edit or forget all of it. API keys are encrypted with Electron
 safeStorage and never stored or logged in plain text.

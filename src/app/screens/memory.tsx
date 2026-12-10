@@ -228,7 +228,7 @@ export function Memory() {
           learned.map((item, index) => (
             <MemoryRow
               key={`${item.label}-${String(index)}`}
-              label={item.label}
+              label={item.request === undefined ? item.label : `"${item.label}"`}
               value={item.value}
               removeLabel={`Forget ${item.label}`}
               onRemove={() => void updateMemory({ learned: learned.filter((_, i) => i !== index) })}

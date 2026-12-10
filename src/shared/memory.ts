@@ -1,15 +1,22 @@
 import { fail, ok, type Result } from "./result";
-import { isRecord, list, oneOf, shape, text, type Check } from "./validate";
+import { isRecord, list, maybe, oneOf, shape, text, type Check } from "./validate";
 
 export const EDITORS = ["vscode", "cursor", "jetbrains", "none"] as const;
 export type Editor = (typeof EDITORS)[number];
 
 export type NamedFolder = { name: string; path: string };
 
+// A request Peb can run again without the brain: the skill and its parameters, checked again by
+// the skill engine every time.
+export type SavedRequest = { skill: string; params: Record<string, unknown> };
+
+// Something Peb learned. With a request, it is a shortcut: saying `label` runs it (phase 7).
+export type LearnedItem = { label: string; value: string; request?: SavedRequest };
+
 export type Memory = {
   profile: { name: string; editor: Editor; browser: string };
   folders: NamedFolder[];
-  learned: { label: string; value: string }[];
+  learned: LearnedItem[];
 };
 
 export const MAX_FOLDERS = 50;
@@ -20,10 +27,30 @@ export const DEFAULT_MEMORY: Memory = {
   learned: [],
 };
 
+export const MAX_LEARNED_LABEL = 60;
+const MAX_PARAMS_JSON = 1000;
+
+const savedRequest: Check = (v, p) => {
+  if (!isRecord(v)) return `${p} must be an object`;
+  const keys = Object.keys(v);
+  if (keys.some((k) => k !== "skill" && k !== "params")) return `${p} has unknown fields`;
+  const skill = v["skill"];
+  if (typeof skill !== "string" || !/^[a-z][a-z-]{0,59}$/.test(skill)) {
+    return `${p}.skill must be a skill name`;
+  }
+  const params = v["params"];
+  if (!isRecord(params)) return `${p}.params must be an object`;
+  if (JSON.stringify(params).length > MAX_PARAMS_JSON) return `${p}.params is too large`;
+  return undefined;
+};
+
 const checkShape: Check = shape({
   profile: shape({ name: text(0, 60), editor: oneOf(EDITORS), browser: text(0, 60) }),
   folders: list(shape({ name: text(1, 40), path: text(1, 260) }), MAX_FOLDERS),
-  learned: list(shape({ label: text(1, 60), value: text(1, 200) }), 100),
+  learned: list(
+    shape({ label: text(1, MAX_LEARNED_LABEL), value: text(1, 200), request: maybe(savedRequest) }),
+    100,
+  ),
 });
 
 export function validateMemory(value: unknown): Result<Memory> {

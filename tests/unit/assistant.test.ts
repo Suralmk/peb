@@ -7,7 +7,12 @@ import type { Capabilities } from "../../src/skills/capabilities";
 import { runSkill } from "../../src/skills/engine";
 import { SKILLS } from "../../src/skills/registry";
 
-function setup(choice: BrainChoice, provider: BrainProvider = "openai") {
+type FakeLearner = {
+  recall: (text: string) => { skill: string; params: Record<string, unknown> } | undefined;
+  record: (text: string, request: { skill: string; params: unknown }, message: string) => void;
+};
+
+function setup(choice: BrainChoice, provider: BrainProvider = "openai", learner?: FakeLearner) {
   const launched: string[] = [];
   const asked: string[] = [];
   const states: OrbState[] = [];
@@ -34,6 +39,7 @@ function setup(choice: BrainChoice, provider: BrainProvider = "openai") {
     folderNames: () => ["Downloads"],
     run: (request) => runSkill(request, { registry: SKILLS, isEnabled: () => true, ctx }),
     setOrb: (s) => states.push(s),
+    ...(learner === undefined ? {} : { learner }),
   });
   return { assistant, launched, asked, states };
 }
@@ -130,5 +136,49 @@ describe("slow brains", () => {
     ).toBe(
       "Ollama took too long to answer. It may still be starting up, so try again in a moment.",
     );
+  });
+
+  it("runs a learned shortcut without asking the brain", async () => {
+    const learner: FakeLearner = {
+      recall: (text) =>
+        text === "play music" ? { skill: "open-app", params: { app: "Spotify" } } : undefined,
+      record: () => undefined,
+    };
+    const t = setup({ kind: "text" }, "gemini", learner);
+    expect(await t.assistant.ask("play music")).toEqual({ ok: true, message: "Opened Spotify." });
+    expect(t.asked).toEqual([]);
+    expect(t.launched).toEqual(["Spotify"]);
+  });
+
+  it("tells the learner about each request the brain got right", async () => {
+    const seen: string[] = [];
+    const learner: FakeLearner = {
+      recall: () => undefined,
+      record: (text, request, message) => seen.push(`${text} -> ${request.skill} (${message})`),
+    };
+    const t = setup(
+      { kind: "request", request: { skill: "open-app", params: { app: "Spotify" } } },
+      "gemini",
+      learner,
+    );
+    await t.assistant.ask("play music");
+    expect(seen).toEqual(["play music -> open-app (Opened Spotify.)"]);
+  });
+
+  it("learns nothing from failures or from the phrase matcher", async () => {
+    const seen: string[] = [];
+    const learner: FakeLearner = {
+      recall: () => undefined,
+      record: (text) => seen.push(text),
+    };
+    const failing = setup(
+      { kind: "request", request: { skill: "open-app", params: { app: 42 } } },
+      "gemini",
+      learner,
+    );
+    await failing.assistant.ask("open the thing");
+    const matcher = setup({ kind: "error", error: "unreachable" }, "gemini", learner);
+    await matcher.assistant.ask("open spotify");
+    expect(seen).toEqual([]);
   });
 });

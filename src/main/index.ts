@@ -22,6 +22,7 @@ import { createFullscreenWatcher } from "./os/fullscreen-rule";
 import { createSkillRunner } from "./skill-runner";
 import { initStartWithWindows } from "./startup";
 import { createJsonStore } from "./store/json-store";
+import { createLearner } from "../memory/learning";
 import { createKeyStore } from "./store/key-store";
 import { createTray, type PebTray } from "./tray";
 import { createVoice } from "./voice";
@@ -146,6 +147,15 @@ function start(): void {
     ],
     run: skills.run,
     setOrb: orbState.set,
+    // Learned shortcuts, only while "Keep learning" is on (Memory tab).
+    learner: createLearner({
+      learned: () => memory.get().learned,
+      save: (learned) => {
+        const saved = memory.set({ ...memory.get(), learned });
+        if (!saved.ok) console.error("Peb could not save what it learned");
+      },
+      enabled: () => settings.get().learn,
+    }),
   });
 
   // Voice: the shortcut opens the microphone, the ears turn speech into words, and the words go
