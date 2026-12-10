@@ -1,11 +1,11 @@
 import { isRecord } from "../../shared/validate";
-import { arrayOf, oneCall, postJson } from "./http";
+import { arrayOf, joinText, oneCall, postJson } from "./http";
 import { INSTRUCTIONS, type LlmProvider } from "./types";
 
 export const ANTHROPIC_MODEL = "claude-opus-5-5";
 
 // Anthropic Messages API. Thinking is always on for this model; low effort keeps it quick.
-export const anthropic: LlmProvider = async ({ text, tools, key, fetch, signal }) => {
+export const anthropic: LlmProvider = async ({ text, history = [], tools, key, fetch, signal }) => {
   const result = await postJson(
     fetch,
     "https://api.anthropic.com/v1/messages",
@@ -18,7 +18,10 @@ export const anthropic: LlmProvider = async ({ text, tools, key, fetch, signal }
       model: ANTHROPIC_MODEL,
       max_tokens: 4096,
       system: INSTRUCTIONS,
-      messages: [{ role: "user", content: text }],
+      messages: [
+        ...history.map((turn) => ({ role: turn.role, content: turn.text })),
+        { role: "user", content: text },
+      ],
       tools: tools.map((t) => ({
         name: t.name,
         description: t.description,
@@ -34,13 +37,15 @@ export const anthropic: LlmProvider = async ({ text, tools, key, fetch, signal }
   if (!result.ok) return { kind: "error", error: result.error };
 
   const body = isRecord(result.body) ? result.body : {};
-  if (body["stop_reason"] === "refusal") return { kind: "text" };
+  if (body["stop_reason"] === "refusal") return { kind: "text", text: "" };
   // Cut off (thinking used the budget) or paused: a failure, so the phrase matcher can try.
   if (body["stop_reason"] === "max_tokens" || body["stop_reason"] === "pause_turn") {
     return { kind: "error", error: "failed" };
   }
-  const calls = arrayOf(body["content"])
-    .filter((b): b is Record<string, unknown> => isRecord(b) && b["type"] === "tool_use")
+  const blocks = arrayOf(body["content"]).filter((b): b is Record<string, unknown> => isRecord(b));
+  const calls = blocks
+    .filter((b) => b["type"] === "tool_use")
     .map((b) => ({ name: b["name"], args: b["input"] }));
-  return oneCall(calls);
+  const words = blocks.filter((b) => b["type"] === "text").map((b) => b["text"]);
+  return oneCall(calls, joinText(words));
 };

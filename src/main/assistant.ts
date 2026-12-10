@@ -5,6 +5,9 @@ import { matchPhrase } from "../skills/matcher";
 import { OLLAMA_MODEL } from "../providers/llm/ollama";
 import { isRecord } from "../shared/validate";
 import { failed, type SkillResult } from "../skills/skill";
+import type { ChatTurn } from "../providers/llm/types";
+import type { Answer } from "../shared/answer";
+import { cleanReply } from "../shared/reply";
 import type { BrainChoice } from "./brain";
 
 export const NOT_UNDERSTOOD = `I can't understand that yet. Try "open Downloads" or "search YouTube for lo-fi".`;
@@ -35,7 +38,7 @@ function brainProblem(choice: BrainChoice, provider: BrainProvider): string {
 // One typed (later spoken) request: the brain picks a skill; the phrase matcher steps in when no
 // brain is set up or it can't help. Whatever is chosen goes through the skill engine (`run`).
 export function createAssistant(o: {
-  brain: { choose: (text: string) => Promise<BrainChoice> };
+  brain: { choose: (text: string, history?: readonly ChatTurn[]) => Promise<BrainChoice> };
   provider: () => BrainProvider;
   folderNames: () => readonly string[];
   run: (request: unknown) => Promise<SkillResult>;
@@ -45,19 +48,19 @@ export function createAssistant(o: {
     recall: (text: string) => SavedRequest | undefined;
     record: (text: string, request: SavedRequest, message: string) => void;
   };
-}): { ask: (text: string) => Promise<SkillResult> } {
+}): { ask: (text: string, history?: readonly ChatTurn[]) => Promise<Answer> } {
   const answer = (message: string): SkillResult => {
     o.setOrb("idle");
     return failed(message);
   };
 
   return {
-    ask: async (text) => {
+    ask: async (text, history = []) => {
       o.setOrb("working");
       const shortcut = o.learner?.recall(text);
       if (shortcut !== undefined) return o.run(shortcut);
 
-      const choice = await o.brain.choose(text);
+      const choice = await o.brain.choose(text, history);
       if (choice.kind === "request") {
         const result = await o.run(choice.request);
         const { skill, params } = choice.request;
@@ -66,8 +69,14 @@ export function createAssistant(o: {
           o.learner?.record(text, { skill, params }, result.message);
         return result;
       }
-      if (choice.kind === "text")
-        return answer("I can't do that yet. You can see what I can do in Skills.");
+      if (choice.kind === "text") {
+        // No skill fits: the brain's own short answer, cleaned, is Peb's reply.
+        const words = cleanReply(choice.text);
+        if (words === "")
+          return answer("I can't do that yet. You can see what I can do in Skills.");
+        o.setOrb("idle");
+        return { ok: true, message: words, reply: true };
+      }
       if (choice.kind === "many") return answer("I can only do one thing at a time for now.");
 
       const fallback = matchPhrase(text, o.folderNames());

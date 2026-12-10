@@ -1,19 +1,25 @@
 import { isRecord } from "../../shared/validate";
-import { arrayOf, defaultStatusError, oneCall, postJson } from "./http";
+import { arrayOf, defaultStatusError, joinText, oneCall, postJson } from "./http";
 import { INSTRUCTIONS, type LlmProvider } from "./types";
 
 // The light model: picking one tool needs speed more than depth.
 export const GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 // Gemini generateContent. The key goes in a header, never in the URL.
-export const gemini: LlmProvider = async ({ text, tools, key, fetch, signal }) => {
+export const gemini: LlmProvider = async ({ text, history = [], tools, key, fetch, signal }) => {
   const result = await postJson(
     fetch,
     `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
     { "x-goog-api-key": key },
     {
       systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
-      contents: [{ role: "user", parts: [{ text }] }],
+      contents: [
+        ...history.map((turn) => ({
+          role: turn.role === "assistant" ? "model" : "user",
+          parts: [{ text: turn.text }],
+        })),
+        { role: "user", parts: [{ text }] },
+      ],
       tools: [
         {
           functionDeclarations: tools.map((t) => ({
@@ -44,5 +50,7 @@ export const gemini: LlmProvider = async ({ text, tools, key, fetch, signal }) =
     .map((p) => (isRecord(p) ? p["functionCall"] : undefined))
     .filter((c): c is Record<string, unknown> => isRecord(c))
     .map((c) => ({ name: c["name"], args: c["args"] }));
-  return oneCall(calls);
+  // Thought summaries are not part of the answer.
+  const words = parts.map((p) => (isRecord(p) && p["thought"] !== true ? p["text"] : undefined));
+  return oneCall(calls, joinText(words));
 };

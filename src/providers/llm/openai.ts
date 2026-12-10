@@ -1,11 +1,11 @@
 import { isRecord } from "../../shared/validate";
-import { arrayOf, oneCall, postJson } from "./http";
+import { arrayOf, joinText, oneCall, postJson } from "./http";
 import { INSTRUCTIONS, type LlmProvider } from "./types";
 
 export const OPENAI_MODEL = "gpt-6-luna";
 
 // OpenAI Responses API. Nothing is stored on OpenAI's side (store: false).
-export const openai: LlmProvider = async ({ text, tools, key, fetch, signal }) => {
+export const openai: LlmProvider = async ({ text, history = [], tools, key, fetch, signal }) => {
   const result = await postJson(
     fetch,
     "https://api.openai.com/v1/responses",
@@ -13,7 +13,10 @@ export const openai: LlmProvider = async ({ text, tools, key, fetch, signal }) =
     {
       model: OPENAI_MODEL,
       instructions: INSTRUCTIONS,
-      input: text,
+      input: [
+        ...history.map((turn) => ({ role: turn.role, content: turn.text })),
+        { role: "user", content: text },
+      ],
       tools: tools.map((t) => ({
         type: "function",
         name: t.name,
@@ -48,5 +51,9 @@ export const openai: LlmProvider = async ({ text, tools, key, fetch, signal }) =
       return { kind: "error", error: "failed" };
     }
   }
-  return oneCall(parsed);
+  const words = arrayOf(body["output"])
+    .filter((item): item is Record<string, unknown> => isRecord(item) && item["type"] === "message")
+    .flatMap((item) => arrayOf(item["content"]))
+    .map((part) => (isRecord(part) && part["type"] === "output_text" ? part["text"] : undefined));
+  return oneCall(parsed, joinText(words));
 };

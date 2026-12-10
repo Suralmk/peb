@@ -1,7 +1,7 @@
 import type { OrbState } from "../shared/orb";
 import type { Result } from "../shared/result";
 import type { Pill } from "../shared/voice";
-import type { SkillResult } from "../skills/skill";
+import type { Answer } from "../shared/answer";
 
 export const VOICE_MESSAGES = {
   listening: "Listening…",
@@ -11,8 +11,9 @@ export const VOICE_MESSAGES = {
   failed: "Something went wrong. Try again.",
 } as const;
 
-// How long a message stays in the pill before it fades.
+// How long a message stays in the pill before it fades: at least 3 s, longer for long replies.
 export const MESSAGE_MS = 3000;
+export const readingMs = (text: string): number => Math.max(MESSAGE_MS, text.length * 60);
 
 export type VoiceProblem = "no-speech" | "mic";
 export type VoiceState = "idle" | "listening" | "busy";
@@ -25,7 +26,7 @@ export function createVoice(o: {
   startCapture: () => void;
   stopCapture: () => void;
   transcribe: (samples: Int16Array) => Promise<Result<string>>;
-  ask: (text: string) => Promise<SkillResult>;
+  ask: (text: string) => Promise<Answer>;
 }) {
   let state: VoiceState = "idle";
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
@@ -43,7 +44,7 @@ export function createVoice(o: {
     hideTimer = setTimeout(() => {
       hideTimer = undefined;
       o.showPill(undefined);
-    }, MESSAGE_MS);
+    }, readingMs(message));
   };
 
   return {
@@ -79,7 +80,8 @@ export function createVoice(o: {
         }
         pill({ mode: "words", text: words.value });
         const result = await o.ask(words.value);
-        if (!result.ok) {
+        // A failure or Peb's own answer stays in the pill to be read; a task done hides it.
+        if (!result.ok || result.reply === true) {
           finishWith(result.message);
           return;
         }

@@ -53,6 +53,7 @@ function setup(over: Partial<AppHandlerDeps> = {}) {
       calls.requests.push(request);
       return Promise.resolve({ ok: true, message: "Done." });
     },
+    conversation: () => [],
     assistantAsk: (text) => {
       calls.asked.push(text);
       return Promise.resolve({ ok: true, message: "Asked." });

@@ -13,7 +13,7 @@ function setup(o: {
   const seen: ProviderInput[] = [];
   const fake: LlmProvider = (input) => {
     seen.push(input);
-    return Promise.resolve(o.reply ?? { kind: "text" });
+    return Promise.resolve(o.reply ?? { kind: "text", text: "" });
   };
   const brain = createBrain({
     provider: () => o.provider ?? "openai",
@@ -74,7 +74,7 @@ describe("createBrain", () => {
 
   it("does not ask the model when every skill is off", async () => {
     const { brain, seen } = setup({ key: "k", enabled: [] });
-    expect(await brain.choose("open spotify")).toEqual({ kind: "text" });
+    expect(await brain.choose("open spotify")).toEqual({ kind: "text", text: "" });
     expect(seen).toHaveLength(0);
   });
 

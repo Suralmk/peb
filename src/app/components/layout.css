@@ -377,6 +377,45 @@ button.suggestion:hover {
   stroke-linejoin: round;
 }
 
+/* Home conversation: your line in Haze, Peb's answer under it. No card, hairlines between. */
+.chat {
+  align-self: stretch;
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+}
+
+.chat__exchange {
+  padding: var(--space-3) 0;
+}
+
+.chat__exchange + .chat__exchange {
+  border-top: 1px solid rgba(160, 190, 255, 0.12);
+}
+
+.chat__you {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-haze);
+  overflow-wrap: anywhere;
+}
+
+.chat__peb {
+  margin: var(--space-1) 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--color-white);
+  overflow-wrap: anywhere;
+}
+
+.chat__peb--error {
+  color: #ff8a8d;
+}
+
+.chat__peb--working {
+  color: var(--color-ice);
+}
+
 .home__suggestions {
   margin-top: var(--space-5);
 }

@@ -13,6 +13,8 @@ import { createAppWindowController } from "./app-window";
 import { createCapabilities, KNOWN_FOLDERS } from "./capabilities";
 import { createWhisperServer, type ServerProcess } from "./capabilities/whisper-server";
 import { createEars } from "./ears";
+import { createConversation } from "./conversation";
+import type { Answer } from "../shared/answer";
 import { readLocalState, saveLocalStateSafely } from "./local-state";
 import { createOrbPresence } from "./orb-presence";
 import { createOrbStateController } from "./orb-state";
@@ -188,6 +190,15 @@ function start(): void {
     }),
   });
 
+  // One request, typed on Home or spoken: the assistant answers with the conversation so far, and
+  // the exchange is kept (in memory only) for Home and the next request.
+  const conversation = createConversation();
+  const converse = async (text: string): Promise<Answer> => {
+    const answer = await assistant.ask(text, conversation.history());
+    conversation.add(text, answer);
+    return answer;
+  };
+
   // Voice: the shortcut opens the microphone, the ears turn speech into words, and the words go
   // to the assistant like a typed request. Local Whisper starts on first use (models/README.md).
   const models = app.isPackaged ? join(userData, "models") : join(app.getAppPath(), "models");
@@ -246,7 +257,7 @@ function start(): void {
       orbWindow.capture("stop");
     },
     transcribe: ears.transcribe,
-    ask: assistant.ask,
+    ask: converse,
   });
   const shortcut = createVoiceShortcut({
     register: (accelerator, onPress) => globalShortcut.register(accelerator, onPress),
@@ -287,7 +298,8 @@ function start(): void {
       openExternal: (url) => shell.openExternal(url),
       closeWindow: appWindow.close,
       runRequest: skills.run,
-      assistantAsk: assistant.ask,
+      assistantAsk: converse,
+      conversation: conversation.list,
       recentActivity: activity.recent,
       whisperFiles: whisperDownload.state,
       downloadWhisper: whisperDownload.start,

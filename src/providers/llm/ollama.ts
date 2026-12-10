@@ -1,5 +1,5 @@
 import { isRecord } from "../../shared/validate";
-import { arrayOf, defaultStatusError, oneCall, postJson } from "./http";
+import { arrayOf, defaultStatusError, joinText, oneCall, postJson } from "./http";
 import { INSTRUCTIONS, type LlmProvider } from "./types";
 
 // The 4B model: small enough for an ordinary laptop (about 2.5 GB), good enough to pick one tool.
@@ -7,7 +7,7 @@ export const OLLAMA_MODEL = "qwen3:4b";
 export const OLLAMA_URL = "http://127.0.0.1:11434/api/chat";
 
 // Ollama on this computer. Nothing leaves the machine; no key.
-export const ollama: LlmProvider = async ({ text, tools, fetch, signal }) => {
+export const ollama: LlmProvider = async ({ text, history = [], tools, fetch, signal }) => {
   const result = await postJson(
     fetch,
     OLLAMA_URL,
@@ -19,6 +19,7 @@ export const ollama: LlmProvider = async ({ text, tools, fetch, signal }) => {
       think: false,
       messages: [
         { role: "system", content: INSTRUCTIONS },
+        ...history.map((turn) => ({ role: turn.role, content: turn.text })),
         { role: "user", content: text },
       ],
       tools: tools.map((t) => ({
@@ -37,5 +38,5 @@ export const ollama: LlmProvider = async ({ text, tools, fetch, signal }) => {
     .map((c) => (isRecord(c) ? c["function"] : undefined))
     .filter((fn): fn is Record<string, unknown> => isRecord(fn))
     .map((fn) => ({ name: fn["name"], args: fn["arguments"] }));
-  return oneCall(calls);
+  return oneCall(calls, joinText([message["content"]]));
 };

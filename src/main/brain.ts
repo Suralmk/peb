@@ -1,5 +1,5 @@
 import { LLM_PROVIDERS } from "../providers/llm/providers";
-import type { BrainError, LlmProvider, ToolSpec } from "../providers/llm/types";
+import type { BrainError, ChatTurn, LlmProvider, ToolSpec } from "../providers/llm/types";
 import type { BrainProvider } from "../shared/settings";
 import type { AnySkill } from "../skills/skill";
 
@@ -12,7 +12,8 @@ export const brainTimeoutFor = (provider: BrainProvider): number =>
 
 export type BrainChoice =
   | { kind: "request"; request: { skill: string; params: unknown } }
-  | { kind: "text" }
+  // The model's own words, not yet cleaned; empty when it gave none.
+  | { kind: "text"; text: string }
   | { kind: "many" }
   | { kind: "not-set-up" }
   | { kind: "error"; error: BrainError };
@@ -28,8 +29,8 @@ function toolFor(skill: AnySkill): ToolSpec {
   };
 }
 
-// Asks the chosen LLM which ONE enabled skill fits the sentence. Only the sentence and the enabled
-// skills are sent. The answer is untrusted: it goes to the skill engine, which checks it.
+// Asks the chosen LLM which ONE enabled skill fits the sentence, or for a short answer in words.
+// Only the sentence, the last few turns of this conversation and the enabled skills are sent. The answer is untrusted: it goes to the skill engine, which checks it.
 export function createBrain(o: {
   provider: () => BrainProvider;
   keyFor: (provider: Exclude<BrainProvider, "ollama">) => string | undefined;
@@ -38,21 +39,22 @@ export function createBrain(o: {
   fetch: typeof fetch;
   llm?: Record<BrainProvider, LlmProvider>;
   timeoutMs?: number;
-}): { choose: (text: string) => Promise<BrainChoice> } {
+}): { choose: (text: string, history?: readonly ChatTurn[]) => Promise<BrainChoice> } {
   const llm = o.llm ?? LLM_PROVIDERS;
   return {
-    choose: async (text) => {
+    choose: async (text, history = []) => {
       const provider = o.provider();
       // Read per request from the encrypted store; never kept or logged.
       const key = provider === "ollama" ? "" : o.keyFor(provider);
       if (key === undefined || (provider !== "ollama" && key === "")) return { kind: "not-set-up" };
 
       const skills = o.skills();
-      if (skills.length === 0) return { kind: "text" };
+      if (skills.length === 0) return { kind: "text", text: "" };
       const byTool = new Map(skills.map((s) => [toolName(s.name), s.name]));
 
       const reply = await llm[provider]({
         text,
+        history,
         tools: skills.map(toolFor),
         key,
         fetch: o.fetch,

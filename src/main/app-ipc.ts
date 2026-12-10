@@ -1,5 +1,7 @@
 import { basename } from "node:path";
 import type { ActivityEntry } from "../shared/activity";
+import type { Answer } from "../shared/answer";
+import type { Exchange } from "../shared/conversation";
 import { isLinkId, LINKS } from "../shared/links";
 import { applyMemoryPatch, type Memory, type NamedFolder } from "../shared/memory";
 import { fail, type Result } from "../shared/result";
@@ -33,7 +35,8 @@ export type AppHandlerDeps = {
   // Runs one skill request through the engine (with orb feedback and the activity log).
   runRequest: (request: unknown) => Promise<SkillResult>;
   // A typed request: brain (or phrase matcher) → engine. See assistant.ts.
-  assistantAsk: (text: string) => Promise<SkillResult>;
+  assistantAsk: (text: string) => Promise<Answer>;
+  conversation: () => Exchange[];
   recentActivity: (count: number) => ActivityEntry[];
   // Local Whisper's files: whether they're here, and downloading them (ADR 0007).
   whisperFiles: () => WhisperFiles;
@@ -109,7 +112,7 @@ export function createAppHandlers(d: AppHandlerDeps) {
     version: (): string => d.version,
 
     // A typed request from Home, handed to the assistant (brain, then phrase matcher).
-    ask: async (text: unknown): Promise<SkillResult> => {
+    ask: async (text: unknown): Promise<Answer> => {
       if (typeof text !== "string" || text.trim() === "" || text.length > MAX_REQUEST_LENGTH) {
         return failed(NOT_UNDERSTOOD);
       }
@@ -121,6 +124,8 @@ export function createAppHandlers(d: AppHandlerDeps) {
       d.isPackaged ? failed("That isn't available.") : d.runRequest(request),
 
     activity: (): ActivityEntry[] => d.recentActivity(RECENT_COUNT),
+
+    conversation: (): Exchange[] => d.conversation(),
 
     whisperFiles: (): WhisperFiles => d.whisperFiles(),
 

@@ -1,5 +1,7 @@
 import type { WhisperFiles } from "./whisper-files";
 import type { ActivityEntry } from "./activity";
+import type { Answer } from "./answer";
+import type { Exchange } from "./conversation";
 import type { LinkId } from "./links";
 import type { Memory, NamedFolder } from "./memory";
 import type { OrbState } from "./orb";
@@ -43,7 +45,9 @@ export type AppBridge = {
   openLink: (id: LinkId) => Promise<void>;
   closeWindow: () => Promise<void>;
   version: () => Promise<string>;
-  ask: (text: string) => Promise<{ ok: boolean; message: string }>;
+  ask: (text: string) => Promise<Answer>;
+  // This session's exchanges on Home and by voice, oldest first (memory only, never saved).
+  conversation: () => Promise<Exchange[]>;
   runSkill: (request: object) => Promise<{ ok: boolean; message: string }>;
   activity: () => Promise<ActivityEntry[]>;
   whisperFiles: () => Promise<WhisperFiles>;
@@ -65,6 +69,7 @@ export const APP_BRIDGE_METHODS = [
   "closeWindow",
   "version",
   "ask",
+  "conversation",
   "runSkill",
   "activity",
   "whisperFiles",

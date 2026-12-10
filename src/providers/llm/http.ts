@@ -1,4 +1,4 @@
-import type { BrainError } from "./types";
+import type { BrainError, BrainReply } from "./types";
 
 export type PostResult = { ok: true; body: unknown } | { ok: false; error: BrainError };
 
@@ -49,13 +49,19 @@ export function defaultStatusError(status: number): BrainError {
   return "failed";
 }
 
-// Turns a list of calls into one reply: none → text, one → call, more → many.
-export function oneCall(calls: readonly { name: unknown; args: unknown }[]) {
-  if (calls.length === 0) return { kind: "text" } as const;
-  if (calls.length > 1) return { kind: "many" } as const;
+// Turns a list of calls into one reply: none → the model's words, one → call, more → many.
+export function oneCall(calls: readonly { name: unknown; args: unknown }[], text = ""): BrainReply {
+  if (calls.length > 1) return { kind: "many" };
   const [call] = calls;
-  if (call === undefined || typeof call.name !== "string") return { kind: "text" } as const;
-  return { kind: "call", name: call.name, args: call.args } as const;
+  if (call === undefined || typeof call.name !== "string") return { kind: "text", text };
+  return { kind: "call", name: call.name, args: call.args };
 }
+
+// The text parts of a reply, joined. Anything that isn't a string is skipped.
+export const joinText = (parts: readonly unknown[]): string =>
+  parts
+    .filter((p): p is string => typeof p === "string")
+    .join(" ")
+    .trim();
 
 export const arrayOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);

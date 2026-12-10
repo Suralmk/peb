@@ -74,13 +74,42 @@ describe("createAssistant", () => {
   });
 
   it("answers plainly when no skill fits, without trying the phrase matcher", async () => {
-    const t = setup({ kind: "text" });
+    const t = setup({ kind: "text", text: "" });
     expect(await t.assistant.ask("open the pod bay doors")).toEqual({
       ok: false,
       message: "I can't do that yet. You can see what I can do in Skills.",
     });
     expect(t.launched).toEqual([]);
     expect(t.states.at(-1)).toBe("idle");
+  });
+
+  it("gives the brain's own short answer as a reply when no skill fits", async () => {
+    const t = setup({ kind: "text", text: "**15% of 80** is 12." });
+    expect(await t.assistant.ask("what's 15% of 80")).toEqual({
+      ok: true,
+      message: "15% of 80 is 12.",
+      reply: true,
+    });
+    expect(t.launched).toEqual([]);
+    expect(t.states.at(-1)).toBe("idle");
+  });
+
+  it("passes the conversation so far to the brain", async () => {
+    let seen: unknown;
+    const assistant = createAssistant({
+      brain: {
+        choose: (_text, history) => {
+          seen = history;
+          return Promise.resolve({ kind: "text", text: "Sure." });
+        },
+      },
+      provider: () => "gemini",
+      folderNames: () => [],
+      run: () => Promise.resolve({ ok: true, message: "x" }),
+      setOrb: () => undefined,
+    });
+    await assistant.ask("and tomorrow?", [{ role: "user", text: "hi" }]);
+    expect(seen).toEqual([{ role: "user", text: "hi" }]);
   });
 
   it("does one thing at a time", async () => {
@@ -146,7 +175,7 @@ describe("slow brains", () => {
         text === "play music" ? { skill: "open-app", params: { app: "Spotify" } } : undefined,
       record: () => undefined,
     };
-    const t = setup({ kind: "text" }, "gemini", learner);
+    const t = setup({ kind: "text", text: "" }, "gemini", learner);
     expect(await t.assistant.ask("play music")).toEqual({ ok: true, message: "Opened Spotify." });
     expect(t.asked).toEqual([]);
     expect(t.launched).toEqual(["Spotify"]);

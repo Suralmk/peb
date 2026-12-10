@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ActivityEntry } from "../../shared/activity";
+import type { Exchange } from "../../shared/conversation";
 import { CheckIcon, CloseIcon } from "../components/cards";
 import { Screen } from "../components/layout";
 import { greeting } from "../greeting";
@@ -8,29 +9,40 @@ import { useStore } from "../store";
 import { timeAgo } from "../time-ago";
 
 const SUGGESTIONS = ["Open Downloads", "Open Notepad", "Search YouTube for lo-fi"];
+// Home shows the last few exchanges; older ones stay out of the way.
+const SHOWN_EXCHANGES = 4;
 
 export function Home() {
   const { memory } = useStore();
   const [request, setRequest] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
+  const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [recent, setRecent] = useState<ActivityEntry[]>([]);
 
-  const loadRecent = useCallback(() => {
+  // Spoken requests join the conversation too, so it is read again whenever the window comes back.
+  const load = useCallback(() => {
     void peb.activity().then(setRecent);
+    void peb.conversation().then(setExchanges);
   }, []);
-  useEffect(loadRecent, [loadRecent]);
+  useEffect(() => {
+    load();
+    window.addEventListener("focus", load);
+    return () => {
+      window.removeEventListener("focus", load);
+    };
+  }, [load]);
 
   const send = async (text: string) => {
     if (text.trim() === "" || busy) return;
     setBusy(true);
-    setResult(null);
+    setPending(text.trim());
+    setRequest("");
     try {
-      const answer = await peb.ask(text);
-      setResult(answer);
-      if (answer.ok) setRequest("");
-      loadRecent();
+      await peb.ask(text);
+      load();
     } finally {
+      setPending(null);
       setBusy(false);
     }
   };
@@ -63,7 +75,6 @@ export function Home() {
           value={request}
           onChange={(event) => {
             setRequest(event.target.value);
-            setResult(null);
           }}
         />
         <button type="submit" className="ask__send" aria-label="Send" disabled={busy}>
@@ -72,13 +83,23 @@ export function Home() {
           </svg>
         </button>
       </form>
-      {result !== null && (
-        <p
-          className={result.ok ? "screen__note" : "screen__note screen__note--error"}
-          role="status"
-        >
-          {result.message}
-        </p>
+      {(exchanges.length > 0 || pending !== null) && (
+        <ol className="chat" aria-label="Conversation" aria-live="polite">
+          {exchanges.slice(-SHOWN_EXCHANGES).map((exchange) => (
+            <li key={`${exchange.at}-${exchange.you}`} className="chat__exchange">
+              <p className="chat__you">{exchange.you}</p>
+              <p className={exchange.peb.ok ? "chat__peb" : "chat__peb chat__peb--error"}>
+                {exchange.peb.message}
+              </p>
+            </li>
+          ))}
+          {pending !== null && (
+            <li className="chat__exchange">
+              <p className="chat__you">{pending}</p>
+              <p className="chat__peb chat__peb--working">Working on it…</p>
+            </li>
+          )}
+        </ol>
       )}
       <div className="suggestions home__suggestions">
         {SUGGESTIONS.map((s) => (

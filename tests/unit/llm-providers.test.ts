@@ -130,7 +130,7 @@ describe("request shapes", () => {
     const body = bodyOf(f.calls[0]);
     expect(body).toMatchObject({
       model: "gpt-6-luna",
-      input: "open spotify please",
+      input: [{ role: "user", content: "open spotify please" }],
       tool_choice: "auto",
       parallel_tool_calls: false,
       store: false,
@@ -213,7 +213,7 @@ describe("request shapes", () => {
       await LLM_PROVIDERS[id](input(f.fetch));
       const sent = f.calls[0]?.body ?? "";
       expect(sent).toContain("open spotify please");
-      expect(sent).toContain("Pick the one tool");
+      expect(sent).toContain("Call at most one tool");
       expect(f.calls[0]?.url).not.toContain(KEY);
       expect(f.calls[0]?.init.method).toBe("POST");
       expect(f.calls[0]?.init.signal).toBeDefined();
@@ -227,10 +227,26 @@ describe("replies", () => {
     expect(reply).toEqual<BrainReply>({ kind: "call", name: "open_app", args: { app: "Spotify" } });
   });
 
-  it.each(PROVIDERS)("%s: a text reply is not a call", async (id) => {
+  it.each(PROVIDERS)("%s: a text reply is not a call and keeps its words", async (id) => {
     expect(await LLM_PROVIDERS[id](input(fakeFetch(200, TEXT_REPLY[id]).fetch))).toEqual({
       kind: "text",
+      text: "Hi",
     });
+  });
+
+  it.each(PROVIDERS)("%s: sends earlier turns before the sentence", async (id) => {
+    const f = fakeFetch(200, TEXT_REPLY[id]);
+    await LLM_PROVIDERS[id]({
+      ...input(f.fetch),
+      history: [
+        { role: "user", text: "earlier question" },
+        { role: "assistant", text: "earlier answer" },
+      ],
+    });
+    const sent = f.calls[0]?.body ?? "";
+    expect(sent.indexOf("earlier question")).toBeGreaterThan(-1);
+    expect(sent.indexOf("earlier answer")).toBeGreaterThan(sent.indexOf("earlier question"));
+    expect(sent.indexOf("open spotify please")).toBeGreaterThan(sent.indexOf("earlier answer"));
   });
 
   it.each(PROVIDERS)("%s: several calls are refused", async (id) => {
@@ -242,9 +258,11 @@ describe("replies", () => {
   it.each(PROVIDERS)("%s: a reply of the wrong shape is a failure, not a crash", async (id) => {
     expect(await LLM_PROVIDERS[id](input(fakeFetch(200, { nonsense: true }).fetch))).toEqual({
       kind: "text",
+      text: "",
     });
     expect(await LLM_PROVIDERS[id](input(fakeFetch(200, "just a string").fetch))).toEqual({
       kind: "text",
+      text: "",
     });
   });
 
@@ -260,6 +278,7 @@ describe("replies", () => {
     const body = { stop_reason: "refusal", content: [] };
     expect(await LLM_PROVIDERS.anthropic(input(fakeFetch(200, body).fetch))).toEqual({
       kind: "text",
+      text: "",
     });
   });
 });

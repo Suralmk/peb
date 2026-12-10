@@ -3,11 +3,11 @@ import { createVoice, MESSAGE_MS, VOICE_MESSAGES } from "../../src/main/voice";
 import { fail, ok, type Result } from "../../src/shared/result";
 import type { OrbState } from "../../src/shared/orb";
 import type { Pill } from "../../src/shared/voice";
-import type { SkillResult } from "../../src/skills/skill";
+import type { Answer } from "../../src/shared/answer";
 
 function harness(o: {
   transcribe?: () => Promise<Result<string>>;
-  ask?: (text: string) => Promise<SkillResult>;
+  ask?: (text: string) => Promise<Answer>;
 }) {
   const orb: OrbState[] = [];
   const pills: (Pill | undefined)[] = [];
@@ -130,6 +130,18 @@ describe("createVoice", () => {
     h.voice.toggle();
     await h.voice.audio(AUDIO);
     expect(h.pills.at(-1)).toEqual({ mode: "message", text: "I couldn't find that folder." });
+  });
+
+  it("Peb's own answer stays in the pill long enough to read, then hides", async () => {
+    const reply = "Fifteen percent of eighty is twelve. Anything else I can help with today?";
+    const h = harness({ ask: () => Promise.resolve({ ok: true, message: reply, reply: true }) });
+    h.voice.toggle();
+    await h.voice.audio(AUDIO);
+    expect(h.pills.at(-1)).toEqual({ mode: "message", text: reply });
+    vi.advanceTimersByTime(MESSAGE_MS);
+    expect(h.pills.at(-1)).toEqual({ mode: "message", text: reply });
+    vi.advanceTimersByTime(reply.length * 60);
+    expect(h.pills.at(-1)).toBeUndefined();
   });
 
   it("a new request clears an old message's timer", async () => {
