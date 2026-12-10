@@ -3,16 +3,34 @@
 How to build the Windows installer. The decisions behind it are in
 [ADR 0007](decisions/0007-release-v1.md).
 
-## Build
+## Continuous integration
 
-1. Set the version in `package.json` (`"version"`), following semver.
-2. Run the checks: `pnpm typecheck`, `pnpm lint`, `pnpm test`.
-3. Build: `pnpm dist`. The installer is `release/Peb-Setup-<version>.exe` (git ignores
-   `release/`).
-4. Try it on a clean Windows user account: install, finish setup, say or type "open my
-   downloads folder", then uninstall.
-5. Create a GitHub release with the tag `v<version>` and attach the installer. Settings →
-   "Check for updates" opens the releases page.
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request, on Windows:
+type-check, lint, tests and a build. Keep it green before merging.
+
+## Release (GitHub Actions)
+
+1. Set the version in `package.json` (`"version"`), following semver, and merge it to `main`.
+2. Tag that commit and push the tag:
+
+   ```
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+
+3. `.github/workflows/release.yml` checks the tag matches `package.json`, runs the checks,
+   builds the installer, writes `SHA256SUMS.txt`, and creates a **draft** release with both
+   files and generated notes. A version with a hyphen (`0.2.0-beta.1`) becomes a pre-release.
+4. Download the installer from the draft, try it on a clean Windows user account (install,
+   finish setup, say or type "open my downloads folder", uninstall), then publish the draft.
+   Settings → "Check for updates" opens the releases page.
+
+To build an installer without releasing, run the Release workflow by hand (Actions → Release →
+Run workflow); the installer is kept as an artifact for 14 days.
+
+## Build locally
+
+`pnpm dist` builds `release/Peb-Setup-<version>.exe` (git ignores `release/`).
 
 ## What the installer holds
 
@@ -29,12 +47,12 @@ How to build the Windows installer. The decisions behind it are in
 Installers are unsigned until there is a Windows code-signing certificate, so SmartScreen
 warns on install ("Windows protected your PC" → More info → Run anyway).
 
-With a certificate, set these in the environment of the build, never in the repository:
+With a certificate, the release workflow signs when these repository secrets are set (Settings →
+Secrets and variables → Actions):
 
-```
-CSC_LINK=<path to the .pfx file, or its base64>
-CSC_KEY_PASSWORD=<its password>
-```
+- `WIN_CSC_LINK`: the `.pfx` file as base64 (`[Convert]::ToBase64String([IO.File]::ReadAllBytes("peb.pfx"))`)
+- `WIN_CSC_KEY_PASSWORD`: its password
 
-`pnpm dist` then signs the app and the installer. For Azure Trusted Signing, see
+Locally, set the same two variables in the environment of `pnpm dist`. Never put the
+certificate or its password in the repository. For Azure Trusted Signing, see
 electron-builder's `win.azureSignOptions`.

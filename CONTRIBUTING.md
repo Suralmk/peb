@@ -21,7 +21,8 @@ Outline only. This will be filled in once the skill engine exists (phase 4).
 6. **Write a test** in `tests/unit/` covering valid input, invalid input and the result message.
 7. **Write the result message** in Peb's voice: short, plain, first person.
 8. **Say what leaves the computer**, if anything, in the pull request description.
-9. **Run type-check, lint and tests**, and paste the real results into the pull request.
+9. **Run type-check, lint and tests**, and paste the real results into the pull request. CI
+   (`.github/workflows/ci.yml`) runs them again on Windows for every pull request.
 10. **Open a pull request**: one skill per pull request.
 
 ## Pull request checklist (draft)

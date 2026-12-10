@@ -1,6 +1,6 @@
 # Windows installer (phase 9). Build with: pnpm dist
 # Signing: unsigned unless a certificate is given in the environment, never in the repo:
-#   CSC_LINK=<path to the .pfx, or its base64>  CSC_KEY_PASSWORD=<its password>
+#   WIN_CSC_LINK=<path to the .pfx, or its base64>  WIN_CSC_KEY_PASSWORD=<its password>
 # See docs/release.md.
 appId: app.peb.desktop
 productName: Peb

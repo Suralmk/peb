@@ -27,6 +27,7 @@ Also read `docs/architecture.md` before structural changes, and `docs/decisions/
 | `docs/agent-design.md` | How words become actions: skill engine, capabilities, Windows approach per ability, safety layers |
 | `docs/build-plan.md` | The 9 build phases and their "done when" lines |
 | `docs/release.md` | How to build, sign and publish the Windows installer |
+| `.github/` | CI and release workflows (GitHub Actions), Dependabot, pull request template |
 | `docs/decisions/` | ADRs, one file per decision, numbered `NNNN-title.md` |
 | `assets/icons/` | `Peb.ico` and PNG icons |
 | `assets/sounds/` | Done sounds |

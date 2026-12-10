@@ -1,0 +1,11 @@
+# Keeps the pinned GitHub Actions current. npm packages are updated by hand (pnpm, and the
+# project asks before any dependency change).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
