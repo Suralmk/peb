@@ -1,5 +1,5 @@
 import { BrowserWindow, ipcMain, screen } from "electron";
-import { isCaptureProblem, type CaptureCommand, type CaptureProblem } from "../shared/bridge";
+import { isCaptureProblem, type CaptureCommand, type CaptureProblem } from "../shared/voice";
 import { IPC } from "../shared/ipc";
 import type { OrbState } from "../shared/orb";
 import type { OrbLook, Settings } from "../shared/settings";

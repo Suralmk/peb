@@ -1,4 +1,4 @@
-import type { CaptureProblem } from "../shared/bridge";
+import type { CaptureProblem } from "../shared/voice";
 import { createSpeechEnd, FRAME_MS } from "../shared/speech-end";
 import { openMicrophone, type Microphone } from "./microphone";
 

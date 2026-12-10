@@ -1,9 +1,9 @@
 import { contextBridge, ipcRenderer } from "electron";
-import { isCaptureCommand, type OrbBridge } from "../shared/bridge";
+import type { OrbBridge } from "../shared/bridge";
 import { IPC } from "../shared/ipc";
 import { isOrbState } from "../shared/orb";
 import { DONE_SOUNDS, isOrbLook, type Settings } from "../shared/settings";
-import { isPill } from "../shared/voice";
+import { isCaptureCommand, isPill } from "../shared/voice";
 
 const isDoneSound = (v: unknown): v is Settings["doneSound"] =>
   typeof v === "string" && (DONE_SOUNDS as readonly string[]).includes(v);

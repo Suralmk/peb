@@ -4,13 +4,7 @@ import type { Memory, NamedFolder } from "./memory";
 import type { OrbState } from "./orb";
 import type { Result } from "./result";
 import type { KeyProvider, OrbLook, Settings } from "./settings";
-import type { Pill } from "./voice";
-
-export type CaptureCommand = "start" | "stop";
-export type CaptureProblem = "no-speech" | "mic";
-export const isCaptureCommand = (v: unknown): v is CaptureCommand => v === "start" || v === "stop";
-export const isCaptureProblem = (v: unknown): v is CaptureProblem =>
-  v === "no-speech" || v === "mic";
+import type { CaptureCommand, CaptureProblem, Pill } from "./voice";
 
 // What each window can reach through its preload, as `window.peb`.
 export type OrbBridge = {
