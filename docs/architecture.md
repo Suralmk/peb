@@ -51,6 +51,29 @@ Peb is an Electron app written in TypeScript. It has one main process and two wi
 7. The orb shows done, the **done sound** plays, and the skill's short result message is shown.
    On failure the orb returns to idle and the message explains what happened.
 
+## How a spoken request runs today (phase 6)
+
+Until the "Hey Peb" wake word is trained, the shortcut in Settings (default `Ctrl + Alt + Space`)
+starts listening.
+
+1. Main registers the shortcut with `globalShortcut` (`src/main/voice-shortcut.ts`). A shortcut
+   Windows won't give is refused in Settings and the old one stays.
+2. On the shortcut, `src/main/voice.ts` sets the orb to listening, shows the pill ("Listening…")
+   and tells the orb window to open the microphone. Only the orb window may use the microphone,
+   audio only (`src/main/media-permission.ts`), and only while listening.
+3. The orb window records 16 kHz mono through an AudioWorklet (`src/orb/microphone.ts`). A simple
+   loudness detector (`src/shared/speech-end.ts`) ends the sentence after 0.8 s of quiet (10 s at
+   most, 5 s with no speech). Pressing the shortcut again stops early.
+4. The samples go to main in one message, checked for type and size (`src/main/speech-audio.ts`),
+   and are wrapped in a WAV in memory. No audio touches disk.
+5. The ears (`src/main/ears.ts`) turn it into words. Local Whisper is whisper.cpp's
+   `whisper-server.exe` (`models/whisper/bin/`), started on first use as a fixed program with an
+   argument array, listening on 127.0.0.1 only, and stopped when Peb quits
+   (`src/main/capabilities/whisper-server.ts`).
+6. The pill shows the words, and they go to the assistant exactly like a typed request.
+7. Done plays the done sound, made in the orb window with Web Audio (`src/orb/done-sound.ts`). On
+   failure the orb goes idle and the pill shows the plain message for 3 s.
+
 ## Models are pluggable
 
 Three provider types sit behind small shared interfaces in `src/providers/`:

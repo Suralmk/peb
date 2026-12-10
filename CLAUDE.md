@@ -232,7 +232,12 @@ to the chosen LLM (`src/providers/llm/`: OpenAI `gpt-6-luna`, Anthropic `claude-
 `gemini-3.5-flash-lite`, Ollama `qwen3:4b`; plain `fetch`, no SDKs), which may pick one enabled skill;
 `src/main/brain.ts` offers the tools, `src/main/assistant.ts` runs the choice through the engine
 and falls back to the phrase matcher when no key is saved or the provider can't be reached. Only
-the sentence and the enabled skills are sent. Listening is not wired yet. Next: phase 6 (voice).
+the sentence and the enabled skills are sent. Phase 6 (voice, in progress): the shortcut
+(`Ctrl + Alt + Space`) opens the microphone in the orb window, a loudness detector ends the
+sentence, local Whisper (`whisper-server.exe` from `models/whisper/bin/`, started on first use,
+127.0.0.1 only) turns it into words, and they go to the assistant like typed text; the listening
+pill shows each step and the done sound (Web Audio) plays. Still open in phase 6: the "Hey Peb"
+wake word (openWakeWord, needs a trained model) and cloud ears.
 
 Commands: `pnpm dev` (run the app), `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`,
 `pnpm format`. Node 24 (see `.nvmrc`), pnpm 12.
