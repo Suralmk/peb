@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { parseSpeechAudio, MAX_SPEECH_SAMPLES } from "../../src/main/speech-audio";
 import { encodeWav } from "../../src/main/wav";
-import { createSpeechEnd, FRAME_MS, type SpeechVerdict } from "../../src/shared/speech-end";
+import {
+  createSpeechEnd,
+  FRAME_MS,
+  normalizeLevel,
+  type SpeechVerdict,
+} from "../../src/shared/speech-end";
 import { SAMPLE_RATE } from "../../src/shared/voice";
 import { toAccelerator } from "../../src/shared/shortcut";
 
@@ -141,5 +146,26 @@ describe("toAccelerator", () => {
     expect(toAccelerator("Ctrl + A + B")).toBeUndefined();
     expect(toAccelerator("")).toBeUndefined();
     expect(toAccelerator("Ctrl + Ctrl + A")).toBeUndefined();
+  });
+});
+
+describe("normalizeLevel", () => {
+  it("raises a quiet recording so its loudest sample reaches 0.9", () => {
+    const out = normalizeLevel([new Float32Array([0.05, -0.1]), new Float32Array([0.02])]);
+    expect(out[0]?.[0]).toBeCloseTo(0.45);
+    expect(out[0]?.[1]).toBeCloseTo(-0.9);
+    expect(out[1]?.[0]).toBeCloseTo(0.18);
+  });
+
+  it("never raises more than 20 times, so near-silence stays quiet", () => {
+    const out = normalizeLevel([new Float32Array([0.001])]);
+    expect(out[0]?.[0]).toBeCloseTo(0.02);
+  });
+
+  it("leaves a loud recording alone and handles silence", () => {
+    expect(Array.from(normalizeLevel([new Float32Array([0.95])])[0] ?? [])).toEqual([
+      Math.fround(0.95),
+    ]);
+    expect(Array.from(normalizeLevel([new Float32Array([0, 0])])[0] ?? [])).toEqual([0, 0]);
   });
 });

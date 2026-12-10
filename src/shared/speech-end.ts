@@ -55,3 +55,16 @@ export function createSpeechEnd(): { push: (rms: number) => SpeechVerdict } {
     },
   };
 }
+
+const TARGET_PEAK = 0.9;
+const MAX_GAIN = 20;
+
+// Raises a quiet recording (a mic far away, a soft voice) so its loudest sample reaches 0.9,
+// at most 20 times, before it goes to the ears. Whisper hears quiet speech much worse.
+export function normalizeLevel(frames: readonly Float32Array[]): Float32Array[] {
+  let peak = 0;
+  for (const frame of frames) for (const s of frame) peak = Math.max(peak, Math.abs(s));
+  if (peak === 0 || peak >= TARGET_PEAK) return [...frames];
+  const gain = Math.min(MAX_GAIN, TARGET_PEAK / peak);
+  return frames.map((frame) => frame.map((s) => s * gain));
+}
