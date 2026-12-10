@@ -216,7 +216,8 @@ A task is done only when:
 
 ## 11. Current status
 
-Phases 1 to 5 done. Phase 2 (shell): the desktop orb in four states above the taskbar (hidden while
+Phases 1 to 8 done, except the phase 6 wake word. Phase 2 (shell): the desktop orb in four
+states above the taskbar (hidden while
 a full-screen app is in front), tray, single instance, start with Windows (packaged builds only;
 end-to-end check in phase 9). Phase 3 (screens): welcome, five setup steps and Done, then Home,
 Skills, Memory and Settings. Choices are saved in `settings.json` and `memory.json` (userData),
@@ -238,7 +239,11 @@ sentence, local Whisper (`whisper-server.exe` from `models/whisper/bin/`, starte
 127.0.0.1 only) turns it into words, and they go to the assistant like typed text; the listening
 pill shows each step and the done sound (Web Audio) plays. Deepgram (`nova-3`, user's key) is the
 cloud ears option. Still open in phase 6: the "Hey Peb" wake word (openWakeWord, needs a trained
-model) and OpenAI ears.
+model) and OpenAI ears. Phase 7 (memory): learned shortcuts (`src/memory/learning.ts`): a
+sentence the brain got right twice runs directly from then on, while "Keep learning" is on.
+Phase 8 (skills): find-file, set-volume, change-volume, lock-computer, media-control,
+window-control, set-timer, cancel-timers, start-work-mode (work modes edited in Memory); Windows
+calls through koffi (`src/main/os/input.ts`). Next: phase 9 (release).
 
 Commands: `pnpm dev` (run the app), `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`,
 `pnpm format`. Node 24 (see `.nvmrc`), pnpm 12.

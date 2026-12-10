@@ -19,12 +19,22 @@
 
 ## Status
 
-**Early build.** Phases 1 to 5 are done: the orb sits above the taskbar, the main window has the
-setup flow and the Home, Skills, Memory and Settings tabs, and you can type a request on Home in
-your own words: open an app, a folder, a folder in VS Code or Cursor, a link, or a web search.
+**Early build.** Phases 1 to 8 are done, apart from the "Hey Peb" wake word. Press the shortcut
+(`Ctrl + Alt + Space` by default, changeable in Settings) and speak, or type on Home, in your own
+words. Peb can:
+
+- open apps, folders, a folder in VS Code or Cursor, links and web searches;
+- find files in your folders;
+- set the volume, mute, lock the computer;
+- play, pause and skip music, and arrange windows;
+- set timers and reminders;
+- start a work mode (a saved set of apps and folders, set up in Memory).
+
 Requests go to the AI brain you chose (OpenAI, Anthropic or Gemini with your own key, or Ollama on
-this computer); without one, Peb still understands simple phrases like "open Downloads". Voice
-comes next (phase 6). Follow along in [docs/build-plan.md](docs/build-plan.md).
+this computer); without one, Peb still understands simple phrases like "open Downloads". Speech is
+turned into words by Whisper on your computer, or by Deepgram with your own key. Peb learns: a
+sentence the brain got right twice becomes a shortcut that skips the brain. Next: the wake word
+and the release (phase 9). Follow along in [docs/build-plan.md](docs/build-plan.md).
 
 The screenshots below are the approved designs from the
 [brand essentials](docs/brand/Peb-Brand-Essentials.html), not a running app yet.
@@ -34,9 +44,9 @@ The screenshots below are the approved designs from the
 Peb lives as a small glowing orb at the bottom center of your screen, just above the taskbar.
 Say "Hey Peb" and tell it what you need.
 
-| Open | Find | Control | Remember |
-|---|---|---|---|
-| Apps, folders and projects. *"Open my portfolio in VS Code."* | Files and links. *"Find my CV." "Search YouTube for lo-fi."* | System and media. *"Volume to 30." "Pause the music."* | Timers and reminders. *"Remind me in 20 minutes."* |
+| Open                                                          | Find                                                         | Control                                                | Remember                                           |
+| ------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------- |
+| Apps, folders and projects. _"Open my portfolio in VS Code."_ | Files and links. _"Find my CV." "Search YouTube for lo-fi."_ | System and media. _"Volume to 30." "Pause the music."_ | Timers and reminders. _"Remind me in 20 minutes."_ |
 
 When a task is done, Peb plays a short sound. Spoken replies come later.
 
@@ -67,43 +77,45 @@ When a task is done, Peb plays a short sound. Spoken replies come later.
 
 **Setup**
 
-| Welcome | 1 · About you | 2 · Brain and ears | 3 · Skills |
-|---|---|---|---|
+| Welcome                                                              | 1 · About you                                                          | 2 · Brain and ears                                                          | 3 · Skills                                                          |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | <img src="docs/brand/screens/onboarding-0-welcome.webp" width="220"> | <img src="docs/brand/screens/onboarding-1-about-you.webp" width="220"> | <img src="docs/brand/screens/onboarding-2-brain-and-ears.webp" width="220"> | <img src="docs/brand/screens/onboarding-3-skills.webp" width="220"> |
 
-| 4 · Look and feel | 5 · Permissions | Done |
-|---|---|---|
+| 4 · Look and feel                                                          | 5 · Permissions                                                          | Done                                                              |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------- |
 | <img src="docs/brand/screens/onboarding-4-look-and-feel.webp" width="220"> | <img src="docs/brand/screens/onboarding-5-permissions.webp" width="220"> | <img src="docs/brand/screens/onboarding-6-done.webp" width="220"> |
 
 **The app**
 
-| Home | Skills | Memory | Settings |
-|---|---|---|---|
+| Home                                                     | Skills                                                     | Memory                                                     | Settings                                                     |
+| -------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ |
 | <img src="docs/brand/screens/app-home.webp" width="220"> | <img src="docs/brand/screens/app-skills.webp" width="220"> | <img src="docs/brand/screens/app-memory.webp" width="220"> | <img src="docs/brand/screens/app-settings.webp" width="220"> |
 
 **On the desktop**
 
-| Waiting | Listening |
-|---|---|
+| Waiting                                                      | Listening                                                         |
+| ------------------------------------------------------------ | ----------------------------------------------------------------- |
 | <img src="docs/brand/screens/desktop-idle.webp" width="440"> | <img src="docs/brand/screens/desktop-listening.webp" width="440"> |
 
 **The orb**
 
-| Idle | Listening | Working | Done |
-|---|---|---|---|
+| Idle                                                     | Listening                                                     | Working                                                     | Done                                                     |
+| -------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------- |
 | <img src="docs/brand/screens/orb-idle.webp" width="160"> | <img src="docs/brand/screens/orb-listening.webp" width="160"> | <img src="docs/brand/screens/orb-working.webp" width="160"> | <img src="docs/brand/screens/orb-done.webp" width="160"> |
 
 </details>
 
 ## How it works
 
-1. You say "Hey Peb" (or type in the app).
+1. You press the shortcut and speak (the "Hey Peb" wake word is coming), or type in the app.
 2. The **ears** turn your voice into words.
 3. The **brain** picks one registered skill and its settings. Nothing else is allowed.
 4. Peb checks every setting, runs the skill and plays the done sound.
 
 Built with Electron and TypeScript, React and Vite for the app window, and pnpm. Voice runs
-directly on your computer (no media server): the wake word is detected locally with openWakeWord.
+directly on your computer (no media server): local speech-to-text with whisper.cpp (see
+[models/README.md](models/README.md) for the files to download), and the wake word will be
+detected locally with openWakeWord.
 
 To run it from source (Node 24, pnpm):
 
@@ -111,6 +123,7 @@ To run it from source (Node 24, pnpm):
 pnpm install
 pnpm dev
 ```
+
 More in [docs/architecture.md](docs/architecture.md) and the [decisions](docs/decisions/).
 
 ## Contributing

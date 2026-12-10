@@ -91,6 +91,13 @@ A skill is one TypeScript file in `src/skills/` with a name, description, exampl
 parameter schema, run function and result message. A registry lists all skills. Users switch
 skills on and off; only enabled skills are offered to the brain. New skills arrive by pull request.
 
+Skills today (phase 8): open-app, open-folder, open-folder-in-editor, open-link, web-search,
+find-file (Peb's own bounded walker over the user folders, `src/main/capabilities/file-finder.ts`),
+set-volume, change-volume, lock-computer, media-control and window-control (fixed virtual keys and
+user32 calls through koffi, `src/main/os/input.ts`), set-timer and cancel-timers (`src/main/timers.ts`,
+saved to `timers.json`, a Windows notification, the done sound and the pill when one ends), and
+start-work-mode (work modes saved in Memory).
+
 Skill groups, as shown in the brand screenshots: Open apps, Open folders and projects (including a
 folder in VS Code), Links and web search, Find files, System controls, Timers and reminders, Media
 and windows, Work modes (one phrase opens a saved set of apps).

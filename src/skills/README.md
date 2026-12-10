@@ -4,8 +4,12 @@ One TypeScript file per skill, plus the registry (`registry.ts`) that lists them
 made with `defineSkill` (`skill.ts`) and declares its name, group, description, example phrases,
 parameter schema (`schema.ts`) and run function, and returns a short first-person result line.
 
+Skills: `open-app`, `open-folder`, `open-folder-in-editor`, `open-link`, `web-search`,
+`find-file`, `set-volume`, `change-volume`, `lock-computer`, `media-control`,
+`window-control`, `set-timer`, `cancel-timers`, `start-work-mode`.
+
 - `engine.ts` runs a request: registered skill, group switched on, parameters valid, then `run`.
-- `matcher.ts` turns typed phrases into requests until the brain arrives.
+- `matcher.ts` turns a few fixed phrases into requests when no brain is set up or reachable.
 - `capabilities.ts` is the only way a skill touches the computer; the real ones live in
   `src/main/capabilities/` and use fixed programs and argument arrays, never a shell.
 
