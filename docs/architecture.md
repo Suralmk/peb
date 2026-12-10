@@ -66,7 +66,8 @@ starts listening.
    most, 5 s with no speech). Pressing the shortcut again stops early.
 4. The samples go to main in one message, checked for type and size (`src/main/speech-audio.ts`),
    and are wrapped in a WAV in memory. No audio touches disk.
-5. The ears (`src/main/ears.ts`) turn it into words. Local Whisper is whisper.cpp's
+5. The ears (`src/main/ears.ts`) turn it into words: Deepgram (cloud, the user's key) or local
+   Whisper. Local Whisper is whisper.cpp's
    `whisper-server.exe` (`models/whisper/bin/`), started on first use as a fixed program with an
    argument array, listening on 127.0.0.1 only, and stopped when Peb quits
    (`src/main/capabilities/whisper-server.ts`).
