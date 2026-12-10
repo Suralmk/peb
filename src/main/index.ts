@@ -172,9 +172,12 @@ function start(): void {
   });
   const ears = createEars({
     provider: () => settings.get().ears,
+    keyFor: (provider) => keys.read(provider),
     whisperUrl: whisper.url,
-    // Node's fetch: the local server is on 127.0.0.1, so no proxy applies.
-    fetch: (input, init) => fetch(input, init),
+    // Node's fetch for the local server on 127.0.0.1; Chromium's for the internet, so the
+    // system proxy settings apply.
+    localFetch: (input, init) => fetch(input, init),
+    cloudFetch: (input, init) => net.fetch(input instanceof URL ? input.toString() : input, init),
   });
   // Development builds log each voice step to the terminal, to see where a spoken request stops.
   const voiceLog = (line: string): void => {

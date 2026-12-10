@@ -6,6 +6,8 @@ export type SttReply = { kind: "text"; text: string } | { kind: "error"; error: 
 
 export type SttInput = {
   wav: Uint8Array;
+  // The user's key for a cloud provider; empty for local ears.
+  key: string;
   fetch: typeof fetch;
   signal: AbortSignal;
 };

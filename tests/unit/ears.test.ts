@@ -24,6 +24,7 @@ function fakeFetch(status: number, body: unknown, opts: { throws?: boolean } = {
 
 const input = (f: typeof fetch, signal = new AbortController().signal) => ({
   wav: WAV,
+  key: "",
   fetch: f,
   signal,
 });
@@ -213,7 +214,9 @@ describe("createEars", () => {
     const ears = createEars({
       provider: () => "whisper-local",
       whisperUrl: () => Promise.resolve(ok("http://127.0.0.1:5123")),
-      fetch: f.fetch,
+      keyFor: () => undefined,
+      localFetch: f.fetch,
+      cloudFetch: f.fetch,
     });
     expect(await ears.transcribe(samples)).toEqual(ok("open spotify"));
     const body = f.calls[0]?.init.body as FormData;
@@ -226,7 +229,9 @@ describe("createEars", () => {
     const ears = createEars({
       provider: () => "whisper-local",
       whisperUrl: () => Promise.resolve(fail(WHISPER_MESSAGES.missing)),
-      fetch: fakeFetch(200, {}).fetch,
+      keyFor: () => undefined,
+      localFetch: fakeFetch(200, {}).fetch,
+      cloudFetch: fakeFetch(200, {}).fetch,
     });
     expect(await ears.transcribe(samples)).toEqual(fail(WHISPER_MESSAGES.missing));
   });
@@ -236,7 +241,9 @@ describe("createEars", () => {
       createEars({
         provider: () => "whisper-local",
         whisperUrl: () => Promise.resolve(ok("http://127.0.0.1:5123")),
-        fetch: f,
+        keyFor: () => undefined,
+        localFetch: f,
+        cloudFetch: f,
       });
     expect(await make(fakeFetch(500, {}).fetch).transcribe(samples)).toEqual(
       fail(EARS_MESSAGES.failed),
@@ -251,7 +258,9 @@ describe("createEars", () => {
     const ears = createEars({
       provider: () => "openai",
       whisperUrl: () => Promise.resolve(ok("http://127.0.0.1:5123")),
-      fetch: f.fetch,
+      keyFor: () => undefined,
+      localFetch: f.fetch,
+      cloudFetch: f.fetch,
     });
     expect(await ears.transcribe(samples)).toEqual(fail(EARS_MESSAGES.cloudNotReady));
     expect(f.calls).toHaveLength(0);
