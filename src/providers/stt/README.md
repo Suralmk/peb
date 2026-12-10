@@ -7,5 +7,6 @@ returns its words (`types.ts`).
 | ------------------ | ---------------------------- | ----------------------------------------------- |
 | `whisper-local.ts` | Whisper on this computer     | whisper.cpp's server on 127.0.0.1, `/inference` |
 | `deepgram.ts`      | Deepgram (cloud, user's key) | `/v1/listen`, model `nova-3`, key in a header   |
+| `deepgram-live.ts` | Deepgram live (same key)     | WebSocket while you speak; key as a subprotocol |
 
 OpenAI ears come later; until then choosing them says so plainly and sends nothing.

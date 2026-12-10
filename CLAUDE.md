@@ -7,7 +7,8 @@ Standing instructions for every session on Peb. Read this file first.
 - Peb is an open-source, voice-first desktop AI assistant, for Windows first (macOS and Linux later).
 - It lives as a small glowing orb at the bottom center of the screen, just above the taskbar.
 - Say "Hey Peb" and it opens apps, folders, a folder in VS Code, links and web searches, finds files, controls system and media, and sets timers.
-- It plays a done sound when a task finishes. No spoken replies yet.
+- It plays a done sound when a task finishes and, with a voice chosen, says what it did. When no
+  skill fits, it answers in a short sentence (Home shows the conversation).
 - Stack: Electron + TypeScript, React + Vite for the app window, pnpm as the package manager. Models (brain, ears, later voice) are pluggable: cloud with the user's own key, or local.
 
 ## 2. Always read first
@@ -169,7 +170,7 @@ the screenshots and are approximate; tokens and the brand file win when they are
 - **Welcome and Setup done:** no glass card. Orb, headline, help line, (suggestion pills on Done),
   a centred primary button narrower than the column (about 360 px), and a one-line note under it.
 - **Settings mirrors setup:** every choice made in setup is editable in Settings with the same
-  options and wording. Settings also adds Voice (disabled, "Off (coming later)"), wake word
+  options and wording. Settings also adds Voice (Off, Deepgram, ElevenLabs, MiniMax, Piper), wake word
   sensitivity, shortcut, About with version, and "Run setup again".
 
 ### Decided screen questions (ADR 0006)
@@ -249,7 +250,11 @@ calls through koffi (`src/main/os/input.ts`). Phase 9 (release, in progress): `p
 an unsigned NSIS installer with electron-builder (`electron-builder.yml`, `docs/release.md`, ADR
 0007); MIT licence; no auto-update (Settings opens the releases page); local Whisper files are
 downloaded on first use, pinned by SHA-256 (`src/main/whisper-download.ts`). Still open: signing
-(needs the owner's certificate) and a clean-machine install test.
+(needs the owner's certificate) and a clean-machine install test. v0.2.0 (ADR 0008): Peb speaks
+(`src/main/speaker.ts`, providers in `src/providers/tts/`, Piper downloaded on first use), chats
+back when no skill fits (`src/main/conversation.ts`, memory only), Deepgram ears stream live
+(`src/providers/stt/deepgram-live.ts`), and the done check stays 4 s or until Peb finishes
+speaking.
 
 Commands: `pnpm dev` (run the app), `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`,
 `pnpm format`, `pnpm dist` (Windows installer). Node 24 (see `.nvmrc`), pnpm 12.

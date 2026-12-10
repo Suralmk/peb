@@ -64,7 +64,10 @@ starts listening.
 3. The orb window records 16 kHz mono through an AudioWorklet (`src/orb/microphone.ts`). A simple
    loudness detector (`src/shared/speech-end.ts`) ends the sentence after 0.8 s of quiet (10 s at
    most, 5 s with no speech). Pressing the shortcut again stops early.
-4. The samples go to main in one message, checked for type and size (`src/main/speech-audio.ts`),
+4. With Deepgram as ears, the samples also go to main in 100 ms pieces while you speak, and on to
+   Deepgram's live WebSocket (`src/providers/stt/deepgram-live.ts`); its words are used when they
+   arrive in time. Listening also warms up the brain and voice connections (`src/main/prewarm.ts`).
+   The samples go to main in one message, checked for type and size (`src/main/speech-audio.ts`),
    and are wrapped in a WAV in memory. No audio touches disk.
 5. The ears (`src/main/ears.ts`) turn it into words: Deepgram (cloud, the user's key) or local
    Whisper. Local Whisper is whisper.cpp's
@@ -74,6 +77,10 @@ starts listening.
 6. The pill shows the words, and they go to the assistant exactly like a typed request.
 7. Done plays the done sound, made in the orb window with Web Audio (`src/orb/done-sound.ts`). On
    failure the orb goes idle and the pill shows the plain message for 3 s.
+8. With a voice chosen, `src/main/speaker.ts` turns the answer into audio (`src/main/voice-out.ts`)
+   and the orb window plays it (`src/orb/speech.ts`). The check stays until it ends, plus 2 s.
+   When no skill fits, the brain's short reply is the answer; Home shows the conversation
+   (`src/main/conversation.ts`, memory only). See ADR 0008.
 
 ## Models are pluggable
 
@@ -81,7 +88,7 @@ Three provider types sit behind small shared interfaces in `src/providers/`:
 
 - **Brain** (`llm/`): picks a skill and its parameters.
 - **Ears** (`stt/`): speech to text.
-- **Voice** (`tts/`): text to speech, later. For now Peb plays a sound instead of speaking.
+- **Voice** (`tts/`): text to speech: Deepgram, ElevenLabs, MiniMax, or local Piper.
 
 Each can be a cloud provider using the user's own API key, or a local model on the computer.
 

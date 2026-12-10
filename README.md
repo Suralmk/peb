@@ -32,9 +32,10 @@ words. Peb can:
 
 Requests go to the AI brain you chose (OpenAI, Anthropic or Gemini with your own key, or Ollama on
 this computer); without one, Peb still understands simple phrases like "open Downloads". Speech is
-turned into words by Whisper on your computer, or by Deepgram with your own key. Peb learns: a
-sentence the brain got right twice becomes a shortcut that skips the brain. Next: the wake word
-and the release (phase 9). Follow along in [docs/build-plan.md](docs/build-plan.md).
+turned into words by Whisper on your computer, or by Deepgram with your own key (live, while you
+speak). Peb answers out loud if you pick a voice (Deepgram, ElevenLabs, MiniMax, or Piper on your
+computer), and chats back on Home when you ask something that isn't a task. Peb learns: a
+sentence the brain got right twice becomes a shortcut that skips the brain. Next: the wake word. Follow along in [docs/build-plan.md](docs/build-plan.md).
 
 The screenshots below are the approved designs from the
 [brand essentials](docs/brand/Peb-Brand-Essentials.html), not a running app yet.
@@ -48,9 +49,10 @@ Say "Hey Peb" and tell it what you need.
 | ------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------- |
 | Apps, folders and projects. _"Open my portfolio in VS Code."_ | Files and links. _"Find my CV." "Search YouTube for lo-fi."_ | System and media. _"Volume to 30." "Pause the music."_ | Timers and reminders. _"Remind me in 20 minutes."_ |
 
-When a task is done, Peb plays a short sound. Spoken replies come later.
+When a task is done, Peb plays a short sound and, if you chose a voice, says what it did. Ask it
+something that isn't a task and it answers in a sentence or two.
 
-- **Your models.** Pick your own brain (LLM), ears (speech-to-text) and, later, voice. Use a cloud
+- **Your models.** Pick your own brain (LLM), ears (speech-to-text) and voice. Use a cloud
   provider with your own key, or a model on your computer.
 - **Safe by design.** Peb only runs the skills it is given. The model picks a skill and its
   settings; it never runs arbitrary commands, and every setting is checked first.
@@ -110,7 +112,8 @@ When a task is done, Peb plays a short sound. Spoken replies come later.
 1. You press the shortcut and speak (the "Hey Peb" wake word is coming), or type in the app.
 2. The **ears** turn your voice into words.
 3. The **brain** picks one registered skill and its settings. Nothing else is allowed.
-4. Peb checks every setting, runs the skill and plays the done sound.
+4. Peb checks every setting, runs the skill, plays the done sound and, with a voice, says what it
+   did. If no skill fits, the brain answers in a short sentence instead.
 
 Built with Electron and TypeScript, React and Vite for the app window, and pnpm. Voice runs
 directly on your computer (no media server): local speech-to-text with whisper.cpp (see
