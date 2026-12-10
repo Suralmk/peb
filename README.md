@@ -131,6 +131,14 @@ More in [docs/architecture.md](docs/architecture.md) and the [decisions](docs/de
 Peb is built to be extended: each skill is one small file. Read [CONTRIBUTING.md](CONTRIBUTING.md)
 to get started, and the [brand essentials](docs/brand/Peb-Brand-Essentials.html) before any UI work.
 
+## Install
+
+Download `Peb-Setup-<version>.exe` from the
+[releases page](https://github.com/Suralmk/peb/releases) and run it. The installer isn’t signed
+yet, so Windows may say "Windows protected your PC": choose More info, then Run anyway. Building
+it yourself: see [docs/release.md](docs/release.md).
+
 ## Licence
 
-To be chosen. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The Cabin and Gidolinya fonts are under the SIL Open Font Licence
+(`assets/fonts/`).

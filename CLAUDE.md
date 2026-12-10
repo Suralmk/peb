@@ -26,6 +26,7 @@ Also read `docs/architecture.md` before structural changes, and `docs/decisions/
 | `docs/architecture.md` | How the parts fit together |
 | `docs/agent-design.md` | How words become actions: skill engine, capabilities, Windows approach per ability, safety layers |
 | `docs/build-plan.md` | The 9 build phases and their "done when" lines |
+| `docs/release.md` | How to build, sign and publish the Windows installer |
 | `docs/decisions/` | ADRs, one file per decision, numbered `NNNN-title.md` |
 | `assets/icons/` | `Peb.ico` and PNG icons |
 | `assets/sounds/` | Done sounds |
@@ -243,7 +244,11 @@ model) and OpenAI ears. Phase 7 (memory): learned shortcuts (`src/memory/learnin
 sentence the brain got right twice runs directly from then on, while "Keep learning" is on.
 Phase 8 (skills): find-file, set-volume, change-volume, lock-computer, media-control,
 window-control, set-timer, cancel-timers, start-work-mode (work modes edited in Memory); Windows
-calls through koffi (`src/main/os/input.ts`). Next: phase 9 (release).
+calls through koffi (`src/main/os/input.ts`). Phase 9 (release, in progress): `pnpm dist` builds
+an unsigned NSIS installer with electron-builder (`electron-builder.yml`, `docs/release.md`, ADR
+0007); MIT licence; no auto-update (Settings opens the releases page); local Whisper files are
+downloaded on first use, pinned by SHA-256 (`src/main/whisper-download.ts`). Still open: signing
+(needs the owner's certificate) and a clean-machine install test.
 
 Commands: `pnpm dev` (run the app), `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`,
-`pnpm format`. Node 24 (see `.nvmrc`), pnpm 12.
+`pnpm format`, `pnpm dist` (Windows installer). Node 24 (see `.nvmrc`), pnpm 12.
