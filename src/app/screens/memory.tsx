@@ -1,13 +1,15 @@
 import { useState, type ReactNode } from "react";
-import { DEFAULT_MEMORY, type Editor } from "../../shared/memory";
+import { DEFAULT_MEMORY, type Editor, type WorkMode } from "../../shared/memory";
 import { Button } from "../components/button";
 import { CloseIcon, GlassCard, SectionLabel, ToggleCard } from "../components/cards";
 import { Screen } from "../components/layout";
 import { Select } from "../components/select";
 import { Switch } from "../components/switch";
+import { TextInput } from "../components/text-input";
 import { useAddFolder } from "../onboarding/onboarding";
 import { EDITOR_OPTIONS } from "../options";
 import { useStore } from "../store";
+import { describeMode, parseModeForm } from "../work-mode-form";
 
 const editorLabel = (editor: Editor): string =>
   EDITOR_OPTIONS.find((o) => o.value === editor)?.label ?? editor;
@@ -107,6 +109,121 @@ function InlineText({
         if (event.key === "Escape") done();
       }}
     />
+  );
+}
+
+// Work modes: one phrase ("start work mode") opens a saved set of apps and folders.
+function WorkModes({
+  modes,
+  save,
+}: {
+  modes: WorkMode[];
+  save: (modes: WorkMode[]) => Promise<boolean>;
+}) {
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+  const [apps, setApps] = useState("");
+  const [folders, setFolders] = useState("");
+  const [error, setError] = useState<string | undefined>(undefined);
+
+  const close = () => {
+    setAdding(false);
+    setName("");
+    setApps("");
+    setFolders("");
+    setError(undefined);
+  };
+  const add = async () => {
+    const parsed = parseModeForm(name, apps, folders);
+    if (!parsed.ok) {
+      setError(parsed.error);
+      return;
+    }
+    if (modes.some((m) => m.name.toLowerCase() === parsed.value.name.toLowerCase())) {
+      setError(`You already have a mode called ${parsed.value.name}.`);
+      return;
+    }
+    if (await save([...modes, parsed.value])) close();
+    else setError("I couldn't save that. Use at most 10 apps and 10 folders.");
+  };
+
+  return (
+    <GlassCard>
+      {modes.length === 0 && !adding && (
+        <p className="memory-empty">
+          None yet. Add one, then say "Start work mode" to open its apps and folders.
+        </p>
+      )}
+      {modes.map((mode) => (
+        <MemoryRow
+          key={mode.name}
+          label={mode.name}
+          value={describeMode(mode)}
+          removeLabel={`Forget ${mode.name}`}
+          onRemove={() => void save(modes.filter((m) => m !== mode))}
+        />
+      ))}
+      {adding ? (
+        <div className="mode-form">
+          <TextInput
+            label="Name"
+            inCard
+            autoFocus
+            maxLength={40}
+            placeholder="Work"
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+            }}
+          />
+          <TextInput
+            label="Apps, separated by commas"
+            inCard
+            maxLength={400}
+            placeholder="VS Code, Slack, Spotify"
+            value={apps}
+            onChange={(event) => {
+              setApps(event.target.value);
+            }}
+          />
+          <TextInput
+            label="Folders, separated by commas"
+            inCard
+            maxLength={400}
+            placeholder="portfolio, Downloads"
+            value={folders}
+            onChange={(event) => {
+              setFolders(event.target.value);
+            }}
+          />
+          {error !== undefined && (
+            <p className="mode-form__error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="mode-form__actions">
+            <Button variant="link" onClick={close}>
+              Cancel
+            </Button>
+            <Button variant="selected" onClick={() => void add()}>
+              Save mode
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="memory-row memory-row--add">
+          <button
+            type="button"
+            className="chip chip--add"
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
+            + Add work mode
+          </button>
+        </div>
+      )}
+    </GlassCard>
   );
 }
 
@@ -218,6 +335,9 @@ export function Memory() {
         </div>
       </GlassCard>
 
+      <SectionLabel>Work modes</SectionLabel>
+      <WorkModes modes={memory.modes} save={async (modes) => (await updateMemory({ modes })).ok} />
+
       <SectionLabel>Things I've learned</SectionLabel>
       <GlassCard>
         {learned.length === 0 ? (
@@ -250,8 +370,8 @@ export function Memory() {
         {confirming ? (
           <div className="confirm" role="alertdialog" aria-label="Forget everything?">
             <p className="confirm__text">
-              Forget everything I know about you? Your name, folders and what I've learned are
-              removed from this computer. This can't be undone.
+              Forget everything I know about you? Your name, folders, work modes and what I've
+              learned are removed from this computer. This can't be undone.
             </p>
             {forgetFailed && (
               <p className="confirm__text confirm__text--error" role="alert">

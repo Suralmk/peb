@@ -458,6 +458,29 @@ button.suggestion:hover {
   min-height: 64px;
 }
 
+.mode-form {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.memory-row + .mode-form {
+  border-top: 1px solid rgba(160, 190, 255, 0.12);
+}
+
+.mode-form__error {
+  margin: 0;
+  font-size: 13px;
+  color: #ff8a8d;
+}
+
+.mode-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-4);
+}
+
 .memory-empty {
   margin: 0;
   padding: var(--space-5);
