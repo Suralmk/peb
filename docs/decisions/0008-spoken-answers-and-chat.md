@@ -1,6 +1,6 @@
 # 0008: Spoken answers, chat replies and live ears (v0.2.0)
 
-- **Status:** Accepted
+- **Status:** Accepted; the conversation part is superseded by [0009](0009-personal-conversation-awake-orb.md)
 - **Date:** 2026-12-10
 
 ## Context

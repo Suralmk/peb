@@ -111,13 +111,15 @@ the screenshots and are approximate; tokens and the brand file win when they are
 - **No background, no card, no shadow** around the orb on the desktop. Only the orb's own glow.
 - **Listening pill:** a pill above the orb, horizontally centred on it, about 12 px gap. About 360 x 58 px.
   Dark Night fill at high opacity (about `#0B1126` at 90 percent or more) with a 1 px pale blue
-  border, because the wallpaper behind it is unknown and the text must stay readable. Left: a small
-  animated waveform in Ice. Right of it: the live words in Cabin 400, about 15 px, white. Grows in
+  border, because the wallpaper behind it is unknown and the text must stay readable. Inside: the
+  words in Cabin 400, about 15 px, white, centred; no waveform (ADR 0009). Grows in
   width with the text up to the column limit, then truncates at the start. Fades in and out over 300
   to 400 ms with the orb state.
-- **States:** idle, listening, working, done, exactly as in `orb-*.webp`. Done shows the check for
-  a moment, the done sound plays, then the orb returns to idle. Failure returns to idle and the
-  pill shows the plain message.
+- **States:** idle, listening, working, done, exactly as in `orb-*.webp`, plus `speaking` (ADR
+  0009): eyes open while Peb says a reply or a refusal, ribbons moving with its voice. Done shows
+  the check, the done sound plays, Peb says its line, then the orb returns to idle. Failure shows
+  the plain message in the pill. After a spoken answer Peb listens again for a follow-up ("Keep
+  listening" in Settings) until the user is quiet or says goodbye.
 - **When idle setting:** Stay visible (default), Fade (dimmed), Hide (orb hidden until "Hey Peb").
 
 ### The orb artwork
@@ -129,7 +131,8 @@ the screenshots and are approximate; tokens and the brand file win when they are
   Idle: closed, shown as two short horizontal dashes. Done: a white check replaces the eyes.
 - **Ribbons:** three heavily blurred bands circling the core on a tilted ellipse: pale sky-white at
   the top left, Cyan `#22D3EE` on the right, Peb Blue to Sky along the bottom. They rotate at 9, 13
-  and 17 seconds a turn, faster while working.
+  and 17 seconds a turn, faster while working. While Peb speaks they swell and settle with its
+  voice, one after another, like a wave (`src/orb/voice-wave.ts`).
 - **Motion:** breathe 100 to 105 percent every 5 s, blink for 0.1 s about every 5 s. Reduced
   motion: no breathe, no drift, only the eyes change.
 - Build it as layered, GPU-friendly CSS or canvas (core, eyes, three ribbon layers, glow), not as a
@@ -255,6 +258,15 @@ downloaded on first use, pinned by SHA-256 (`src/main/whisper-download.ts`). Sti
 back when no skill fits (`src/main/conversation.ts`, memory only), Deepgram ears stream live
 (`src/providers/stt/deepgram-live.ts`), and the done check stays 4 s or until Peb finishes
 speaking.
+
+v0.3.0 (in progress on branch `v0.3.0-personal-memory-conversation-orb-voice`, ADR 0009): the
+brain gets an "About the user" context (`src/memory/context.ts`: date, name, About line, notes,
+folder and mode names); the `remember` skill saves notes shown in Memory; the conversation is kept
+in `conversation.json` and the last 12 exchanges go to the brain; the orb has a `speaking` state
+and listens again after a spoken answer; the listening pill has no waveform; the ribbons move with
+Peb's voice. Next in v0.3.0: the everyday skills in the roadmap (close-app, switch-to-app,
+open-website, system-power, open-settings, brightness, battery, weather, date-time, notes,
+screenshot), the wake word and OpenAI ears.
 
 Commands: `pnpm dev` (run the app), `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`,
 `pnpm format`, `pnpm dist` (Windows installer). Node 24 (see `.nvmrc`), pnpm 12.

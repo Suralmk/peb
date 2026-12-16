@@ -28,14 +28,16 @@ words. Peb can:
 - set the volume, mute, lock the computer;
 - play, pause and skip music, and arrange windows;
 - set timers and reminders;
-- start a work mode (a saved set of apps and folders, set up in Memory).
+- start a work mode (a saved set of apps and folders, set up in Memory);
+- remember things about you ("Remember that my sister is Sara") and use them in its answers.
 
 Requests go to the AI brain you chose (OpenAI, Anthropic or Gemini with your own key, or Ollama on
 this computer); without one, Peb still understands simple phrases like "open Downloads". Speech is
 turned into words by Whisper on your computer, or by Deepgram with your own key (live, while you
 speak). Peb answers out loud if you pick a voice (Deepgram, ElevenLabs, MiniMax, or Piper on your
-computer), and chats back on Home when you ask something that isn't a task. Peb learns: a
-sentence the brain got right twice becomes a shortcut that skips the brain. Next: the wake word. Follow along in [docs/build-plan.md](docs/build-plan.md).
+computer), and chats back when you ask something that isn't a task: it keeps the conversation,
+knows your name and what you told it, and after a spoken answer it keeps listening for your next
+sentence. Peb learns: a sentence the brain got right twice becomes a shortcut that skips the brain. Next: the wake word. Follow along in [docs/build-plan.md](docs/build-plan.md).
 
 The screenshots below are the approved designs from the
 [brand essentials](docs/brand/Peb-Brand-Essentials.html), not a running app yet.

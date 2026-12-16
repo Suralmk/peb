@@ -9,8 +9,8 @@ Peb is an Electron app written in TypeScript. It has one main process and two wi
 - **Main process** (`src/main/`): owns the windows, the tray icon, start with Windows, the skill
   engine, the model providers and memory. Everything that touches the operating system happens here.
 - **Orb window** (`src/orb/`): a small transparent, frameless, always-on-top window at the bottom
-  center of the screen, just above the taskbar. It shows Peb in one of four states (idle,
-  listening, working, done) and a glass pill with the user's words while listening.
+  center of the screen, just above the taskbar. It shows Peb in one of five states (idle,
+  listening, working, speaking, done; ADR 0009) and a pill with the user's words while listening.
 - **Main app window** (`src/app/`, React + Vite): opens by itself until setup is finished, then
   only when asked for (tray, orb click, launching Peb again). First run shows a welcome screen and
   five setup steps (About you, Brain and ears, Skills, Look and feel, Permissions); the current
