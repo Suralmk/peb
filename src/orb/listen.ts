@@ -29,7 +29,6 @@ const toInt16 = (frames: Float32Array[]): Int16Array<ArrayBuffer> => {
 // One listening session: opens the microphone, ends the sentence on quiet, and hands back the
 // samples (or a problem). The microphone is open only between start and finish.
 export function createListener(o: {
-  onLevel: (rms: number) => void;
   onAudio: (samples: ArrayBuffer) => void;
   // Pieces of the sentence as it is said, unchanged (no level boost), for live ears.
   onChunk: (samples: ArrayBuffer) => void;
@@ -52,7 +51,6 @@ export function createListener(o: {
     flushChunk();
     mic?.close();
     mic = undefined;
-    o.onLevel(0);
     // No audio in the log, only how long and how loud: enough to tune the detector.
     console.info(
       `[listen] ${outcome}, ${String(frames.length * FRAME_MS)} ms, loudest ${loudest.toFixed(3)}`,
@@ -77,7 +75,6 @@ export function createListener(o: {
         if (chunk.length * FRAME_MS >= CHUNK_MS) flushChunk();
         const rms = rmsOf(frame);
         loudest = Math.max(loudest, rms);
-        o.onLevel(rms);
         const verdict = detector.push(rms);
         if (verdict === "end") finish("audio");
         else if (verdict === "no-speech") finish("no-speech");

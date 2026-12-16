@@ -31,7 +31,8 @@ body {
 /*
   The listening pill (CLAUDE.md §7, docs/brand/screens/desktop-listening.webp): above the orb,
   12 px gap, about 360 x 58. Dark Night fill with a pale blue border, because the wallpaper behind
-  it is unknown. Ice waveform on the left, the words in Cabin 15 px white on the right.
+  it is unknown. The words in Cabin 15 px white, centred. (No waveform since v0.3.0, ADR 0009:
+  the orb itself shows that Peb is listening.)
   Its bottom follows the orb's top (core box starts 19 px below the canvas top), scaled from the
   bottom with the orb's size and listening growth.
 */
@@ -43,11 +44,11 @@ body {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 16px;
+  justify-content: center;
   height: 58px;
   min-width: 240px;
   max-width: 640px;
-  padding: 0 28px 0 24px;
+  padding: 0 28px;
   border-radius: 999px;
   background: rgb(11 17 38 / 92%);
   border: 1px solid rgb(127 160 255 / 35%);
@@ -81,34 +82,4 @@ body {
 
 .pill__text {
   overflow: hidden;
-}
-
-.pill__wave {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  height: 26px;
-}
-
-.pill[data-mode="message"] .pill__wave {
-  display: none;
-}
-
-.pill__wave span {
-  width: 3px;
-  height: calc(6px + 20px * var(--bar, 0.2));
-  border-radius: 2px;
-  background: #bfd3ff;
-  transition: height 90ms linear;
-}
-
-.pill[data-mode="words"] .pill__wave span {
-  --bar: 0.2 !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pill__wave span {
-    transition: none;
-    --bar: 0.35 !important;
-  }
 }

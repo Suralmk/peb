@@ -3,6 +3,8 @@
   docs/brand/screens/orb-*.webp).
   Medium size: canvas 115 px (150 % of the 77 px box), core 56 px (73 % of the box).
   Only the orb moves. State changes ease over 350 ms. Reduced motion: only the eyes change.
+  Speaking (v0.3.0, ADR 0009): the orb window sets --voice-a/b/c (0 to 1) from Peb's voice each
+  frame; the ribbons swell and settle with it, one after another, like a wave. Same artwork.
 */
 :root {
   --orb-canvas: 115px;
@@ -21,6 +23,9 @@
   --orb-listen: 1;
   --orb-glow: 1;
   --orb-idle-opacity: 1;
+  --voice-a: 0;
+  --voice-b: 0;
+  --voice-c: 0;
 }
 
 .orb[data-size="small"] {
@@ -85,7 +90,8 @@
 .orb__ribbons {
   position: absolute;
   inset: 0;
-  transform: rotate(-24deg) scaleY(0.86);
+  /* The tilted ellipse rises and falls a little with the voice. */
+  transform: rotate(-24deg) scaleY(calc(0.86 * (1 + var(--voice-a) * 0.12)));
   opacity: min(1, var(--orb-glow));
   filter: saturate(max(1, var(--orb-glow)));
   transition: opacity var(--orb-ease);
@@ -118,7 +124,7 @@
 
 /* A second rotation that only runs while working, so the ribbons speed up without a jump. */
 .orb__boost {
-  animation: orb-spin 4s linear infinite paused;
+  animation: orb-spin 2.6s linear infinite paused;
 }
 
 .orb[data-state="working"] .orb__boost {
@@ -129,6 +135,23 @@
   inset: 0;
   mask: radial-gradient(closest-side, transparent 40%, #000 58%, #000 80%, transparent 100%);
   filter: blur(9px);
+}
+
+/* Speaking: each band swells with the voice, the later ones a moment after (voice-wave.ts). */
+.orb__ribbon--a {
+  transform: scale(calc(1 + var(--voice-a) * 0.1));
+}
+
+.orb__ribbon--b {
+  transform: scale(calc(1 + var(--voice-b) * 0.13));
+}
+
+.orb__ribbon--c {
+  transform: scale(calc(1 + var(--voice-c) * 0.16));
+}
+
+.orb__glow {
+  transform: scale(calc(1 + var(--voice-a) * 0.08));
 }
 
 .orb__ribbon--a {
@@ -305,5 +328,14 @@
   .orb__boost,
   .orb__eyes {
     animation: none;
+  }
+
+  .orb__ribbon,
+  .orb__glow {
+    transform: none;
+  }
+
+  .orb__ribbons {
+    transform: rotate(-24deg) scaleY(0.86);
   }
 }
