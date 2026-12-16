@@ -2,7 +2,7 @@ import { execFile, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { win32 } from "node:path";
 import { app, shell } from "electron";
-import type { Memory, NamedFolder } from "../../shared/memory";
+import { MAX_NOTES, type Memory, type NamedFolder } from "../../shared/memory";
 import type { Capabilities, TimerInfo } from "../../skills/capabilities";
 import { createInput, loadUser32 } from "../os/input";
 import type { JsonStore } from "../store/json-store";
@@ -130,6 +130,21 @@ export function createCapabilities(
     },
     modes: {
       find: (name) => matchName(memory.get().modes, (m) => m.name, name),
+    },
+    notes: {
+      add: (text) => {
+        const current = memory.get();
+        const key = text.toLowerCase();
+        if (current.notes.some((n) => n.text.toLowerCase() === key)) {
+          return Promise.resolve("known");
+        }
+        if (current.notes.length >= MAX_NOTES) return Promise.resolve("full");
+        const saved = memory.set({
+          ...current,
+          notes: [...current.notes, { text, at: new Date().toISOString() }],
+        });
+        return Promise.resolve(saved.ok ? "saved" : "failed");
+      },
     },
   };
 }

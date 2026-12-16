@@ -1,18 +1,26 @@
 import { isRecord } from "../../shared/validate";
 import { arrayOf, defaultStatusError, joinText, oneCall, postJson } from "./http";
-import { INSTRUCTIONS, type LlmProvider } from "./types";
+import { systemPrompt, type LlmProvider } from "./types";
 
 // The light model: picking one tool needs speed more than depth.
 export const GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 // Gemini generateContent. The key goes in a header, never in the URL.
-export const gemini: LlmProvider = async ({ text, history = [], tools, key, fetch, signal }) => {
+export const gemini: LlmProvider = async ({
+  text,
+  history = [],
+  context,
+  tools,
+  key,
+  fetch,
+  signal,
+}) => {
   const result = await postJson(
     fetch,
     `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
     { "x-goog-api-key": key },
     {
-      systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
+      systemInstruction: { parts: [{ text: systemPrompt(context) }] },
       contents: [
         ...history.map((turn) => ({
           role: turn.role === "assistant" ? "model" : "user",
@@ -20,16 +28,21 @@ export const gemini: LlmProvider = async ({ text, history = [], tools, key, fetc
         })),
         { role: "user", parts: [{ text }] },
       ],
-      tools: [
-        {
-          functionDeclarations: tools.map((t) => ({
-            name: t.name,
-            description: t.description,
-            parametersJsonSchema: t.parameters,
-          })),
-        },
-      ],
-      toolConfig: { functionCallingConfig: { mode: "AUTO" } },
+      // With every skill off, Peb only talks: no tools, and no tool settings either.
+      ...(tools.length === 0
+        ? {}
+        : {
+            tools: [
+              {
+                functionDeclarations: tools.map((t) => ({
+                  name: t.name,
+                  description: t.description,
+                  parametersJsonSchema: t.parameters,
+                })),
+              },
+            ],
+            toolConfig: { functionCallingConfig: { mode: "AUTO" } },
+          }),
     },
     signal,
     // Google answers an invalid key with 400 and the reason API_KEY_INVALID.

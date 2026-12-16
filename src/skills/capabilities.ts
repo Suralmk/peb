@@ -81,4 +81,10 @@ export type Capabilities = {
     // Work modes saved in Memory.
     find: (name: string) => NameMatch<WorkMode>;
   };
+  // Things the user asks Peb to remember, kept in Memory (v0.3.0).
+  notes: {
+    add: (text: string) => Promise<NoteAdded>;
+  };
 };
+
+export type NoteAdded = "saved" | "known" | "full" | "failed";

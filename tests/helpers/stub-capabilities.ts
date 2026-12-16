@@ -21,5 +21,6 @@ export function stubCapabilities(): Capabilities {
       cancelAll: () => Promise.resolve(0),
     },
     modes: { find: () => ({ kind: "none" }) },
+    notes: { add: () => Promise.resolve("saved") },
   };
 }

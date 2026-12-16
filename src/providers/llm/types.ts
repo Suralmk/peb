@@ -24,6 +24,8 @@ export type ChatTurn = { role: "user" | "assistant"; text: string };
 export type ProviderInput = {
   text: string;
   history?: readonly ChatTurn[];
+  // What the brain may know about the user (src/memory/context.ts), added to the instructions.
+  context?: string;
   tools: readonly ToolSpec[];
   key: string;
   fetch: typeof fetch;
@@ -33,7 +35,15 @@ export type ProviderInput = {
 export type LlmProvider = (input: ProviderInput) => Promise<BrainReply>;
 
 export const INSTRUCTIONS =
-  "You are Peb, a friendly desktop assistant on Windows. If one of the tools does what the user " +
-  "asked, call that one tool and fill in its arguments from their words. Call at most one tool. " +
-  "Otherwise answer in one or two short, plain sentences, without markdown, lists or emoji: your " +
-  "answer is shown and read aloud. If you can't do something, say so plainly.";
+  "You are Peb, a friendly desktop assistant on Windows that the user talks to by voice or " +
+  "text. If one of the tools does what the user asked, call that one tool and fill in its " +
+  "arguments from their words. Call at most one tool. Otherwise just talk with them: answer, " +
+  "chat and follow the conversation so far, in one to three short, plain sentences, without " +
+  "markdown, lists or emoji: your answer is shown and read aloud. If you can't do something, " +
+  "say so plainly.";
+
+// The instructions, with what the brain may know about the user after them.
+export const systemPrompt = (context?: string): string =>
+  context === undefined || context.trim() === ""
+    ? INSTRUCTIONS
+    : `${INSTRUCTIONS}\n\nAbout the user:\n${context}`;

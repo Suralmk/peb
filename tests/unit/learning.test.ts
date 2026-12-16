@@ -151,6 +151,8 @@ describe("work modes in memory", () => {
     };
     const loaded = validateMemory(upgradeMemory(old));
     expect(loaded.ok && loaded.value.modes).toEqual([]);
+    expect(loaded.ok && loaded.value.notes).toEqual([]);
+    expect(loaded.ok && loaded.value.profile.about).toBe("");
     expect(loaded.ok && loaded.value.profile.name).toBe("Sam");
     expect(validateMemory(old).ok).toBe(false);
   });

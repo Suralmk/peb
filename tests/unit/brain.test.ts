@@ -9,6 +9,7 @@ function setup(o: {
   key?: string | undefined;
   reply?: BrainReply;
   enabled?: string[];
+  context?: () => string;
 }) {
   const seen: ProviderInput[] = [];
   const fake: LlmProvider = (input) => {
@@ -21,6 +22,7 @@ function setup(o: {
     skills: () => SKILLS.filter((s) => (o.enabled ?? SKILLS.map((x) => x.name)).includes(s.name)),
     llm: { openai: fake, anthropic: fake, gemini: fake, ollama: fake },
     fetch: () => Promise.reject(new Error("no network in tests")),
+    ...(o.context === undefined ? {} : { context: o.context }),
   });
   return { brain, seen };
 }
@@ -72,10 +74,23 @@ describe("createBrain", () => {
     });
   });
 
-  it("does not ask the model when every skill is off", async () => {
-    const { brain, seen } = setup({ key: "k", enabled: [] });
-    expect(await brain.choose("open spotify")).toEqual({ kind: "text", text: "" });
-    expect(seen).toHaveLength(0);
+  it("reads the personal context fresh for every request", async () => {
+    let name = "Sami";
+    const { brain, seen } = setup({ key: "k", context: () => `The user's name is ${name}.` });
+    await brain.choose("hi");
+    name = "Abel";
+    await brain.choose("hi again");
+    expect(seen.map((s) => s.context)).toEqual([
+      "The user's name is Sami.",
+      "The user's name is Abel.",
+    ]);
+  });
+
+  it("still talks when every skill is off, offering no tools", async () => {
+    const { brain, seen } = setup({ key: "k", enabled: [], reply: { kind: "text", text: "Hi!" } });
+    expect(await brain.choose("how are you?")).toEqual({ kind: "text", text: "Hi!" });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.tools).toEqual([]);
   });
 
   it("passes text replies, several calls and errors through", async () => {

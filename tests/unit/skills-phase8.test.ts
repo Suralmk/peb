@@ -285,6 +285,7 @@ describe("registry", () => {
       "set-timer": "timers",
       "cancel-timers": "timers",
       "start-work-mode": "work-modes",
+      remember: "remember",
     });
     expect(new Set(SKILLS.map((s) => s.name)).size).toBe(SKILLS.length);
   });

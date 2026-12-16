@@ -1,11 +1,19 @@
 import { isRecord } from "../../shared/validate";
 import { arrayOf, joinText, oneCall, postJson } from "./http";
-import { INSTRUCTIONS, type LlmProvider } from "./types";
+import { systemPrompt, type LlmProvider } from "./types";
 
 export const ANTHROPIC_MODEL = "claude-opus-5-5";
 
 // Anthropic Messages API. Thinking is always on for this model; low effort keeps it quick.
-export const anthropic: LlmProvider = async ({ text, history = [], tools, key, fetch, signal }) => {
+export const anthropic: LlmProvider = async ({
+  text,
+  history = [],
+  context,
+  tools,
+  key,
+  fetch,
+  signal,
+}) => {
   const result = await postJson(
     fetch,
     "https://api.anthropic.com/v1/messages",
@@ -17,17 +25,22 @@ export const anthropic: LlmProvider = async ({ text, history = [], tools, key, f
     {
       model: ANTHROPIC_MODEL,
       max_tokens: 4096,
-      system: INSTRUCTIONS,
+      system: systemPrompt(context),
       messages: [
         ...history.map((turn) => ({ role: turn.role, content: turn.text })),
         { role: "user", content: text },
       ],
-      tools: tools.map((t) => ({
-        name: t.name,
-        description: t.description,
-        input_schema: t.parameters,
-      })),
-      tool_choice: { type: "auto", disable_parallel_tool_use: true },
+      // With every skill off, Peb only talks: no tools, and no tool choice either.
+      ...(tools.length === 0
+        ? {}
+        : {
+            tools: tools.map((t) => ({
+              name: t.name,
+              description: t.description,
+              input_schema: t.parameters,
+            })),
+            tool_choice: { type: "auto", disable_parallel_tool_use: true },
+          }),
       output_config: { effort: "low" },
       // If the model declines on a safety check, the API retries on a suitable fallback model.
       fallbacks: "default",

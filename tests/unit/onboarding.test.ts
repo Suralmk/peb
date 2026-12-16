@@ -19,7 +19,7 @@ describe("setup steps", () => {
 describe("disclosure", () => {
   it("names the brain provider and keeps a local voice local", () => {
     expect(disclosure("openai", "whisper-local")).toBe(
-      "What you ask is sent to OpenAI to understand it. Your voice stays on this computer.",
+      "What you ask, with what I know about you, is sent to OpenAI to understand it. Your voice stays on this computer.",
     );
   });
 
@@ -29,12 +29,14 @@ describe("disclosure", () => {
 
   it("names both providers when they differ", () => {
     expect(disclosure("anthropic", "deepgram")).toBe(
-      "What you ask is sent to Anthropic, and your voice to Deepgram.",
+      "What you ask, with what I know about you, is sent to Anthropic, and your voice to Deepgram.",
     );
   });
 
   it("names the provider once when it is the same", () => {
-    expect(disclosure("openai", "openai")).toBe("What you ask and your voice are sent to OpenAI.");
+    expect(disclosure("openai", "openai")).toBe(
+      "What you ask, what I know about you and your voice are sent to OpenAI.",
+    );
   });
 
   it("explains a cloud voice with a local brain", () => {

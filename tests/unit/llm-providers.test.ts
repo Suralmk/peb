@@ -221,6 +221,33 @@ describe("request shapes", () => {
   );
 });
 
+describe("personal context and chat without skills (v0.3.0)", () => {
+  it.each(PROVIDERS)("%s: adds what Peb knows about the user to the instructions", async (id) => {
+    const f = fakeFetch(200, TEXT_REPLY[id]);
+    await LLM_PROVIDERS[id]({ ...input(f.fetch), context: "The user's name is Sami." });
+    const sent = f.calls[0]?.body ?? "";
+    expect(sent).toContain("Call at most one tool");
+    expect(sent).toContain("About the user:");
+    expect(sent).toContain("The user's name is Sami.");
+  });
+
+  it.each(PROVIDERS)("%s: sends no context section when there is none", async (id) => {
+    const f = fakeFetch(200, TEXT_REPLY[id]);
+    await LLM_PROVIDERS[id](input(f.fetch));
+    expect(f.calls[0]?.body).not.toContain("About the user:");
+  });
+
+  it.each(PROVIDERS)("%s: with every skill off, sends no tools and still talks", async (id) => {
+    const f = fakeFetch(200, TEXT_REPLY[id]);
+    const reply = await LLM_PROVIDERS[id]({ ...input(f.fetch), tools: [] });
+    const body = bodyOf(f.calls[0]);
+    expect(body).not.toHaveProperty("tools");
+    expect(body).not.toHaveProperty("tool_choice");
+    expect(body).not.toHaveProperty("toolConfig");
+    expect(reply).toEqual({ kind: "text", text: "Hi" });
+  });
+});
+
 describe("replies", () => {
   it.each(PROVIDERS)("%s: reads one tool call", async (id) => {
     const reply = await LLM_PROVIDERS[id](input(fakeFetch(200, CALL_REPLY[id]).fetch));

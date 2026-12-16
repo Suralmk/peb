@@ -30,12 +30,16 @@ function toolFor(skill: AnySkill): ToolSpec {
 }
 
 // Asks the chosen LLM which ONE enabled skill fits the sentence, or for a short answer in words.
-// Only the sentence, the last few turns of this conversation and the enabled skills are sent. The answer is untrusted: it goes to the skill engine, which checks it.
+// Sent: the sentence, the recent turns of this conversation, the enabled skills, and what Memory
+// holds about the user (`context`, see src/memory/context.ts). The answer is untrusted: it goes
+// to the skill engine, which checks it.
 export function createBrain(o: {
   provider: () => BrainProvider;
   keyFor: (provider: Exclude<BrainProvider, "ollama">) => string | undefined;
   // The skills the user has switched on.
   skills: () => readonly AnySkill[];
+  // What the brain may know about the user, read fresh for each request.
+  context?: () => string;
   fetch: typeof fetch;
   llm?: Record<BrainProvider, LlmProvider>;
   timeoutMs?: number;
@@ -48,13 +52,14 @@ export function createBrain(o: {
       const key = provider === "ollama" ? "" : o.keyFor(provider);
       if (key === undefined || (provider !== "ollama" && key === "")) return { kind: "not-set-up" };
 
+      // With every skill off Peb still talks; it just has no tools to offer.
       const skills = o.skills();
-      if (skills.length === 0) return { kind: "text", text: "" };
       const byTool = new Map(skills.map((s) => [toolName(s.name), s.name]));
 
       const reply = await llm[provider]({
         text,
         history,
+        ...(o.context === undefined ? {} : { context: o.context() }),
         tools: skills.map(toolFor),
         key,
         fetch: o.fetch,

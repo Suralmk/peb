@@ -7,6 +7,7 @@ import { openApp } from "./open-app";
 import { openFolder } from "./open-folder";
 import { openFolderInEditor } from "./open-folder-in-editor";
 import { openLink } from "./open-link";
+import { remember } from "./remember";
 import { setTimer } from "./set-timer";
 import { setVolume } from "./set-volume";
 import type { AnySkill } from "./skill";
@@ -30,4 +31,5 @@ export const SKILLS: readonly AnySkill[] = [
   setTimer,
   cancelTimers,
   startWorkMode,
+  remember,
 ];

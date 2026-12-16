@@ -12,6 +12,7 @@ export const SKILL_GROUPS = [
   { id: "timers", title: "Timers and reminders", example: '"Remind me in 20 minutes"' },
   { id: "media-windows", title: "Media and windows", example: '"Pause the music"' },
   { id: "work-modes", title: "Work modes", example: '"Start work mode" opens your set of apps' },
+  { id: "remember", title: "Remember things", example: '"Remember that my sister is Sara"' },
 ] as const;
 
 export type SkillGroupId = (typeof SKILL_GROUPS)[number]["id"];

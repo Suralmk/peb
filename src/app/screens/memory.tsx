@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { DEFAULT_MEMORY, type Editor, type WorkMode } from "../../shared/memory";
+import { DEFAULT_MEMORY, MAX_ABOUT_CHARS, type Editor, type WorkMode } from "../../shared/memory";
 import { Button } from "../components/button";
 import { CloseIcon, GlassCard, SectionLabel, ToggleCard } from "../components/cards";
 import { Screen } from "../components/layout";
@@ -7,12 +7,20 @@ import { Select } from "../components/select";
 import { Switch } from "../components/switch";
 import { TextInput } from "../components/text-input";
 import { useAddFolder } from "../onboarding/onboarding";
-import { EDITOR_OPTIONS } from "../options";
+import { EDITOR_OPTIONS, PROVIDER_NAMES } from "../options";
 import { useStore } from "../store";
 import { describeMode, parseModeForm } from "../work-mode-form";
 
 const editorLabel = (editor: Editor): string =>
   EDITOR_OPTIONS.find((o) => o.value === editor)?.label ?? editor;
+
+// When a note was saved, short: "Dec 16".
+const noteDate = (at: string): string => {
+  const date = new Date(at);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+};
 
 // One memory row: label, value, Edit and remove. Editing happens in place.
 function MemoryRow({
@@ -232,15 +240,15 @@ export function Memory() {
   const addFolder = useAddFolder();
   const [confirming, setConfirming] = useState(false);
   const [forgetFailed, setForgetFailed] = useState(false);
-  const { profile, folders, learned } = memory;
+  const { profile, folders, learned, notes } = memory;
+  // Safety rule 5: a cloud brain gets what is here with each request (src/memory/context.ts).
+  const help =
+    settings.brain === "ollama"
+      ? "Stored only on this computer. Edit or forget anything."
+      : `Stored on this computer and sent to ${PROVIDER_NAMES[settings.brain]} with what you ask, so I can answer for you.`;
 
   return (
-    <Screen
-      orb="small"
-      width="wide"
-      title="What I know about you"
-      help="Stored only on this computer. Edit or forget anything."
-    >
+    <Screen orb="small" width="wide" title="What I know about you" help={help}>
       <SectionLabel>About you</SectionLabel>
       <GlassCard>
         <MemoryRow
@@ -257,6 +265,31 @@ export function Memory() {
               maxLength={60}
               done={done}
               save={async (name) => (await updateMemory({ profile: { name } })).ok}
+            />
+          )}
+        />
+        <MemoryRow
+          label="About"
+          value={
+            profile.about === "" ? (
+              <span className="muted">
+                Not set. For example: "I'm a designer and I like short answers."
+              </span>
+            ) : (
+              profile.about
+            )
+          }
+          removeLabel="Forget what you told me about you"
+          onRemove={
+            profile.about === "" ? undefined : () => void updateMemory({ profile: { about: "" } })
+          }
+          editor={(done) => (
+            <InlineText
+              label="About you"
+              initial={profile.about}
+              maxLength={MAX_ABOUT_CHARS}
+              done={done}
+              save={async (about) => (await updateMemory({ profile: { about } })).ok}
             />
           )}
         />
@@ -299,6 +332,23 @@ export function Memory() {
             />
           )}
         />
+      </GlassCard>
+
+      <SectionLabel>Things you told me</SectionLabel>
+      <GlassCard>
+        {notes.length === 0 ? (
+          <p className="memory-empty">Nothing yet. Say "Remember that…" and I'll keep it here.</p>
+        ) : (
+          notes.map((note, index) => (
+            <MemoryRow
+              key={`${note.at}-${String(index)}`}
+              label={noteDate(note.at)}
+              value={note.text}
+              removeLabel={`Forget "${note.text}"`}
+              onRemove={() => void updateMemory({ notes: notes.filter((_, i) => i !== index) })}
+            />
+          ))
+        )}
       </GlassCard>
 
       <SectionLabel>Your folders</SectionLabel>
@@ -370,8 +420,8 @@ export function Memory() {
         {confirming ? (
           <div className="confirm" role="alertdialog" aria-label="Forget everything?">
             <p className="confirm__text">
-              Forget everything I know about you? Your name, folders, work modes and what I've
-              learned are removed from this computer. This can't be undone.
+              Forget everything I know about you? Your name, what you told me, folders, work modes
+              and what I've learned are removed from this computer. This can't be undone.
             </p>
             {forgetFailed && (
               <p className="confirm__text confirm__text--error" role="alert">

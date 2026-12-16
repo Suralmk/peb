@@ -1,32 +1,45 @@
 import { isRecord } from "../../shared/validate";
 import { arrayOf, joinText, oneCall, postJson } from "./http";
-import { INSTRUCTIONS, type LlmProvider } from "./types";
+import { systemPrompt, type LlmProvider } from "./types";
 
 export const OPENAI_MODEL = "gpt-6-luna";
 
 // OpenAI Responses API. Nothing is stored on OpenAI's side (store: false).
-export const openai: LlmProvider = async ({ text, history = [], tools, key, fetch, signal }) => {
+export const openai: LlmProvider = async ({
+  text,
+  history = [],
+  context,
+  tools,
+  key,
+  fetch,
+  signal,
+}) => {
   const result = await postJson(
     fetch,
     "https://api.openai.com/v1/responses",
     { authorization: `Bearer ${key}` },
     {
       model: OPENAI_MODEL,
-      instructions: INSTRUCTIONS,
+      instructions: systemPrompt(context),
       input: [
         ...history.map((turn) => ({ role: turn.role, content: turn.text })),
         { role: "user", content: text },
       ],
-      tools: tools.map((t) => ({
-        type: "function",
-        name: t.name,
-        description: t.description,
-        parameters: t.parameters,
-        // Strict mode needs every field required; Peb's engine checks the schema instead.
-        strict: false,
-      })),
-      tool_choice: "auto",
-      parallel_tool_calls: false,
+      // With every skill off, Peb only talks: no tools, and no tool choice either.
+      ...(tools.length === 0
+        ? {}
+        : {
+            tools: tools.map((t) => ({
+              type: "function",
+              name: t.name,
+              description: t.description,
+              parameters: t.parameters,
+              // Strict mode needs every field required; Peb's engine checks the schema instead.
+              strict: false,
+            })),
+            tool_choice: "auto",
+            parallel_tool_calls: false,
+          }),
       store: false,
     },
     signal,

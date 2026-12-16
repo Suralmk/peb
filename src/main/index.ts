@@ -14,6 +14,7 @@ import { createCapabilities, KNOWN_FOLDERS } from "./capabilities";
 import { createWhisperServer, type ServerProcess } from "./capabilities/whisper-server";
 import { createEars } from "./ears";
 import { createConversation } from "./conversation";
+import { personalContext } from "../memory/context";
 import type { Answer } from "../shared/answer";
 import { readLocalState, saveLocalStateSafely } from "./local-state";
 import { createOrbPresence } from "./orb-presence";
@@ -180,6 +181,8 @@ function start(): void {
     provider: () => settings.get().brain,
     keyFor: (provider) => keys.read(provider),
     skills: () => SKILLS.filter((s) => settings.get().skills[s.group]),
+    // Personal answers (v0.3.0): what Memory holds about the user goes with each request.
+    context: () => personalContext(memory.get(), new Date()),
     // Chromium's network stack, so the system proxy settings apply.
     fetch: (input, init) => net.fetch(input instanceof URL ? input.toString() : input, init),
   });
