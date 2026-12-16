@@ -1,9 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createVoice, MESSAGE_MS, VOICE_MESSAGES } from "../../src/main/voice";
+import {
+  createVoice,
+  FOLLOW_UP_DELAY_MS,
+  isGoodbye,
+  MAX_FOLLOW_UPS,
+  MESSAGE_MS,
+  VOICE_MESSAGES,
+} from "../../src/main/voice";
 import { fail, ok, type Result } from "../../src/shared/result";
 import type { OrbState } from "../../src/shared/orb";
 import type { Pill } from "../../src/shared/voice";
 import type { Answer } from "../../src/shared/answer";
+import { DEFAULT_SETTINGS, validateSettings } from "../../src/shared/settings";
 
 function harness(o: {
   transcribe?: () => Promise<Result<string>>;
@@ -234,5 +242,179 @@ describe("createVoice", () => {
     expect(h.orb.at(-1)).toBe("idle");
     expect(h.voice.state()).toBe("idle");
     expect(h.pills.at(-1)).toEqual({ mode: "message", text: VOICE_MESSAGES.failed });
+  });
+});
+
+describe("follow-up listening (v0.3.0)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function followHarness(o: {
+    words?: string[];
+    answer?: Answer;
+    enabled?: () => boolean;
+    speech?: () => Promise<void>;
+  }) {
+    const orb: OrbState[] = [];
+    const pills: (Pill | undefined)[] = [];
+    const capture: string[] = [];
+    const asked: string[] = [];
+    const words = [...(o.words ?? ["what's the time?"])];
+    const voice = createVoice({
+      setOrb: (s) => orb.push(s),
+      showPill: (p) => pills.push(p),
+      startCapture: () => capture.push("start"),
+      stopCapture: () => capture.push("stop"),
+      transcribe: () => Promise.resolve(ok(words.shift() ?? "")),
+      ask: (text) => {
+        asked.push(text);
+        return Promise.resolve(o.answer ?? { ok: true, message: "It's nine.", reply: true });
+      },
+      followUp: {
+        enabled: o.enabled ?? (() => true),
+        speechDone: o.speech ?? (() => Promise.resolve()),
+      },
+    });
+    return { voice, orb, pills, capture, asked };
+  }
+
+  // Lets the speechDone promise settle, then runs the follow-up delay.
+  const afterAnswer = async (): Promise<void> => {
+    await vi.advanceTimersByTimeAsync(FOLLOW_UP_DELAY_MS);
+  };
+
+  it("listens again after answering, keeping the answer in the pill", async () => {
+    const h = followHarness({});
+    h.voice.toggle();
+    await h.voice.audio(AUDIO);
+    expect(h.voice.state()).toBe("idle");
+    await afterAnswer();
+    expect(h.voice.state()).toBe("listening");
+    expect(h.capture).toEqual(["start", "start"]);
+    expect(h.orb.at(-1)).toBe("listening");
+    expect(h.pills.at(-1)).toEqual({ mode: "listening", text: "It's nine." });
+  });
+
+  it("after a task done, the follow-up pill just says it's listening", async () => {
+    const h = followHarness({ answer: { ok: true, message: "Opened Downloads." } });
+    h.voice.toggle();
+    await h.voice.audio(AUDIO);
+    await afterAnswer();
+    expect(h.pills.at(-1)).toEqual({ mode: "listening", text: VOICE_MESSAGES.listening });
+  });
+
+  it("waits until Peb has finished speaking before it listens", async () => {
+    let finish: () => void = () => undefined;
+    const h = followHarness({ speech: () => new Promise((r) => (finish = r)) });
+    h.voice.toggle();
+    await h.voice.audio(AUDIO);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(h.capture).toEqual(["start"]);
+    finish();
+    await afterAnswer();
+    expect(h.capture).toEqual(["start", "start"]);
+  });
+
+  it("carries the conversation on: the follow-up is asked like the first", async () => {
+    const h = followHarness({ words: ["what's the time?", "and the date?"] });
+    h.voice.toggle();
+    await h.voice.audio(AUDIO);
+    await afterAnswer();
+    await h.voice.audio(AUDIO);
+    expect(h.asked).toEqual(["what's the time?", "and the date?"]);
+  });
+
+  it("silence in a follow-up ends it quietly, without a message", async () => {
+    const h = followHarness({});
+    h.voice.toggle();
+    await h.voice.audio(AUDIO);
+    await afterAnswer();
+    h.voice.problem("no-speech");
+    expect(h.voice.state()).toBe("idle");
+    expect(h.orb.at(-1)).toBe("idle");
+    expect(h.pills.at(-1)).toBeUndefined();
+    await afterAnswer();
+    expect(h.capture).toEqual(["start", "start"]);
+  });
+
+  it("a goodbye or nothing caught in a follow-up ends it without asking the brain", async () => {
+    for (const second of ["That's all, thanks.", ""]) {
+      const h = followHarness({ words: ["hi", second] });
+      h.voice.toggle();
+      await h.voice.audio(AUDIO);
+      await afterAnswer();
+      await h.voice.audio(AUDIO);
+      expect(h.asked).toEqual(["hi"]);
+      expect(h.orb.at(-1)).toBe("idle");
+      expect(h.pills.at(-1)).toBeUndefined();
+    }
+  });
+
+  it("a goodbye as the first request still goes to the brain", async () => {
+    const h = followHarness({ words: ["thanks"] });
+    h.voice.toggle();
+    await h.voice.audio(AUDIO);
+    expect(h.asked).toEqual(["thanks"]);
+  });
+
+  it("does not listen again when switched off or the orb can't be seen", async () => {
+    const h = followHarness({ enabled: () => false });
+    h.voice.toggle();
+    await h.voice.audio(AUDIO);
+    await afterAnswer();
+    expect(h.capture).toEqual(["start"]);
+    expect(h.voice.state()).toBe("idle");
+  });
+
+  it("the shortcut during the wait wins, and no second follow-up starts", async () => {
+    const h = followHarness({});
+    h.voice.toggle();
+    await h.voice.audio(AUDIO);
+    h.voice.toggle();
+    expect(h.capture).toEqual(["start", "start"]);
+    await afterAnswer();
+    expect(h.capture).toEqual(["start", "start"]);
+  });
+
+  it("stops after a run of follow-ups, until the shortcut again", async () => {
+    const h = followHarness({ words: Array.from({ length: 20 }, () => "tell me more") });
+    h.voice.toggle();
+    for (let i = 0; i <= MAX_FOLLOW_UPS; i += 1) {
+      await h.voice.audio(AUDIO);
+      await afterAnswer();
+    }
+    expect(h.capture.length).toBe(1 + MAX_FOLLOW_UPS);
+    expect(h.voice.state()).toBe("idle");
+  });
+
+  it("does not touch the orb after an answer: the answer path settles it", async () => {
+    const h = followHarness({ answer: { ok: false, message: "I couldn't find that folder." } });
+    h.voice.toggle();
+    await h.voice.audio(AUDIO);
+    expect(h.orb).toEqual(["listening", "working"]);
+    expect(h.pills.at(-1)).toEqual({ mode: "message", text: "I couldn't find that folder." });
+  });
+});
+
+describe("settings: keep listening", () => {
+  it("is on by default and must be true or false", () => {
+    expect(DEFAULT_SETTINGS.followUp).toBe(true);
+    expect(validateSettings({ ...DEFAULT_SETTINGS, followUp: "yes" }).ok).toBe(false);
+  });
+});
+
+describe("isGoodbye", () => {
+  it("knows the usual ways to end, in any case and punctuation", () => {
+    for (const words of ["That's all.", "no thanks", "Goodbye!", "Thank you, Peb.", "never mind"])
+      expect(isGoodbye(words)).toBe(true);
+  });
+
+  it("is not fooled by real requests", () => {
+    for (const words of ["no music please", "thanks, now open Spotify", "stop the music"])
+      expect(isGoodbye(words)).toBe(false);
   });
 });

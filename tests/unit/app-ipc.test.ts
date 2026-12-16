@@ -23,6 +23,7 @@ function setup(over: Partial<AppHandlerDeps> = {}) {
     shortcuts: [] as string[],
     sounds: [] as string[],
     whisperDownloads: 0,
+    conversationCleared: 0,
   };
   const deps: AppHandlerDeps = {
     settings: createJsonStore(join(dir, "settings.json"), DEFAULT_SETTINGS, validateSettings),
@@ -54,6 +55,9 @@ function setup(over: Partial<AppHandlerDeps> = {}) {
       return Promise.resolve({ ok: true, message: "Done." });
     },
     conversation: () => [],
+    clearConversation: () => {
+      calls.conversationCleared += 1;
+    },
     voiceFiles: () => ({ kind: "ready" }),
     downloadVoice: () => Promise.resolve({ ok: true, value: true }),
     assistantAsk: (text) => {
@@ -138,10 +142,12 @@ describe("createAppHandlers", () => {
     expect(calls.login).toEqual([]);
   });
 
-  it("forgets everything Peb knows about you", () => {
-    const { handlers } = setup();
-    handlers.memoryUpdate({ profile: { name: "Sami" } });
+  it("forgets everything Peb knows about you, the conversation too", () => {
+    const { handlers, calls } = setup();
+    handlers.memoryUpdate({ profile: { name: "Sami", about: "I like short answers." } });
+    handlers.memoryUpdate({ notes: [{ text: "Sister is Sara", at: "2026-12-16T10:00:00Z" }] });
     expect(handlers.memoryForgetAll()).toEqual({ ok: true, value: DEFAULT_MEMORY });
+    expect(calls.conversationCleared).toBe(1);
   });
 
   it("accepts a key only for providers that need one", () => {

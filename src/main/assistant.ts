@@ -35,8 +35,10 @@ function brainProblem(choice: BrainChoice, provider: BrainProvider): string {
   }
 }
 
-// One typed (later spoken) request: the brain picks a skill; the phrase matcher steps in when no
+// One typed or spoken request: the brain picks a skill; the phrase matcher steps in when no
 // brain is set up or it can't help. Whatever is chosen goes through the skill engine (`run`).
+// A skill sets the orb itself (done or idle). After a reply or a refusal the orb is left
+// `working`: the caller settles it, to `speaking` while Peb says the answer or to idle.
 export function createAssistant(o: {
   brain: { choose: (text: string, history?: readonly ChatTurn[]) => Promise<BrainChoice> };
   provider: () => BrainProvider;
@@ -49,10 +51,7 @@ export function createAssistant(o: {
     record: (text: string, request: SavedRequest, message: string) => void;
   };
 }): { ask: (text: string, history?: readonly ChatTurn[]) => Promise<Answer> } {
-  const answer = (message: string): SkillResult => {
-    o.setOrb("idle");
-    return failed(message);
-  };
+  const answer = (message: string): SkillResult => failed(message);
 
   return {
     ask: async (text, history = []) => {
@@ -74,7 +73,6 @@ export function createAssistant(o: {
         const words = cleanReply(choice.text);
         if (words === "")
           return answer("I can't do that yet. You can see what I can do in Skills.");
-        o.setOrb("idle");
         return { ok: true, message: words, reply: true };
       }
       if (choice.kind === "many") return answer("I can only do one thing at a time for now.");

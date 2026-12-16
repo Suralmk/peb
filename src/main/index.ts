@@ -13,9 +13,8 @@ import { createAppWindowController } from "./app-window";
 import { createCapabilities, KNOWN_FOLDERS } from "./capabilities";
 import { createWhisperServer, type ServerProcess } from "./capabilities/whisper-server";
 import { createEars } from "./ears";
-import { createConversation } from "./conversation";
+import { conversationFile, createConversation, createConverse } from "./conversation";
 import { personalContext } from "../memory/context";
-import type { Answer } from "../shared/answer";
 import { readLocalState, saveLocalStateSafely } from "./local-state";
 import { createOrbPresence } from "./orb-presence";
 import { createOrbStateController } from "./orb-state";
@@ -206,16 +205,18 @@ function start(): void {
     }),
   });
 
-  // One request, typed on Home or spoken: the assistant answers with the conversation so far, and
-  // the exchange is kept (in memory only) for Home and the next request.
-  const conversation = createConversation();
-  const converse = async (text: string): Promise<Answer> => {
-    const answer = await assistant.ask(text, conversation.history());
-    conversation.add(text, answer);
-    // Peb says its answer out loud when a voice is chosen (Settings → Voice).
-    void speaker.say(answer.message);
-    return answer;
-  };
+  // One request, typed on Home or spoken: the assistant answers with the conversation so far, the
+  // exchange is kept on this computer for Home and the next requests, and Peb says its answer
+  // out loud when a voice is chosen (Settings → Voice).
+  const conversation = createConversation({
+    store: conversationFile(join(userData, "conversation.json")),
+  });
+  const converse = createConverse({
+    ask: assistant.ask,
+    conversation,
+    say: (text) => speaker.say(text),
+    orb: orbState,
+  });
 
   // Voice: the shortcut opens the microphone, the ears turn speech into words, and the words go
   // to the assistant like a typed request. Local Whisper starts on first use (models/README.md).
@@ -325,7 +326,16 @@ function start(): void {
       speaker.stop();
       prewarm(cloudFetch, prewarmUrls(settings.get().brain, settings.get().voice));
     },
-    ask: converse,
+    ask: converse.respond,
+    // Peb listens again after it answers, only while the orb can be seen: never with the main
+    // window open or behind a full-screen app.
+    followUp: {
+      enabled: () =>
+        settings.get().followUp &&
+        !presence.hiddenBy("app-window") &&
+        !presence.hiddenBy("fullscreen"),
+      speechDone: converse.speechDone,
+    },
   });
   const shortcut = createVoiceShortcut({
     register: (accelerator, onPress) => globalShortcut.register(accelerator, onPress),
@@ -366,8 +376,9 @@ function start(): void {
       openExternal: (url) => shell.openExternal(url),
       closeWindow: appWindow.close,
       runRequest: skills.run,
-      assistantAsk: converse,
+      assistantAsk: converse.respond,
       conversation: conversation.list,
+      clearConversation: conversation.clear,
       recentActivity: activity.recent,
       whisperFiles: whisperDownload.state,
       downloadWhisper: whisperDownload.start,

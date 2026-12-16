@@ -16,11 +16,57 @@ export const VOICE_MESSAGES = {
 export const MESSAGE_MS = 3000;
 export const readingMs = (text: string): number => Math.max(MESSAGE_MS, text.length * 60);
 
+// Follow-up listening (v0.3.0): after Peb answers a spoken request it listens again, so a
+// conversation doesn't need the shortcut every time. It waits this long after Peb stops speaking
+// (or after the done sound when it doesn't speak), so the microphone doesn't hear Peb itself.
+export const FOLLOW_UP_DELAY_MS = 700;
+// Follow-ups in a row before Peb waits for the shortcut again, in case a noisy room keeps it going.
+export const MAX_FOLLOW_UPS = 10;
+
+// Said as a follow-up, these end the conversation quietly instead of going to the brain.
+const GOODBYES = new Set([
+  "no",
+  "nope",
+  "no thanks",
+  "no thank you",
+  "nothing",
+  "nothing else",
+  "thats all",
+  "thats it",
+  "thats all thanks",
+  "thats all thank you",
+  "never mind",
+  "nevermind",
+  "bye",
+  "goodbye",
+  "bye peb",
+  "go to sleep",
+  "thanks",
+  "thank you",
+  "ok thanks",
+  "okay thanks",
+  "ok thank you",
+  "okay thank you",
+  "thanks peb",
+  "thank you peb",
+]);
+
+export const isGoodbye = (words: string): boolean =>
+  GOODBYES.has(
+    words
+      .toLowerCase()
+      .replace(/['’]/g, "")
+      .replace(/[^a-z ]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+
 export type VoiceProblem = "no-speech" | "mic";
 export type VoiceState = "idle" | "listening" | "busy";
 
 // One spoken request: the shortcut opens the microphone (orb listening), the orb window sends the
 // sentence back, the ears turn it into words, and the words take the same path as a typed request.
+// With follow-ups on, Peb then listens again until the user is quiet or says goodbye.
 export function createVoice(o: {
   setOrb: (state: OrbState) => void;
   showPill: (pill: Pill | undefined) => void;
@@ -31,7 +77,14 @@ export function createVoice(o: {
   live?: () => LiveEars | undefined;
   // Called when listening starts: stops Peb mid-sentence and warms up the brain's connection.
   onListen?: () => void;
+  // Answers the words. It settles the orb itself (done, speaking or idle).
   ask: (text: string) => Promise<Answer>;
+  followUp?: {
+    // Checked when the follow-up would start: the setting, and that the orb can be seen.
+    enabled: () => boolean;
+    // Resolves when Peb has finished saying its answer.
+    speechDone: () => Promise<void>;
+  };
 }) {
   let state: VoiceState = "idle";
   let live: LiveEars | undefined;
@@ -40,6 +93,12 @@ export function createVoice(o: {
     live = undefined;
   };
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
+  let followTimer: ReturnType<typeof setTimeout> | undefined;
+  // Bumped by the shortcut and by each scheduled follow-up, so a late one never starts after the
+  // user has done something else.
+  let session = 0;
+  let followUps = 0;
+  let followingUp = false;
 
   const pill = (next: Pill | undefined): void => {
     if (hideTimer !== undefined) clearTimeout(hideTimer);
@@ -47,14 +106,57 @@ export function createVoice(o: {
     o.showPill(next);
   };
 
-  const finishWith = (message: string): void => {
+  // A message in the pill, read and then gone. The orb is left as it is.
+  const showMessage = (message: string): void => {
     state = "idle";
-    o.setOrb("idle");
     pill({ mode: "message", text: message });
     hideTimer = setTimeout(() => {
       hideTimer = undefined;
       o.showPill(undefined);
     }, readingMs(message));
+  };
+
+  const finishWith = (message: string): void => {
+    o.setOrb("idle");
+    showMessage(message);
+  };
+
+  // The end of a follow-up with nothing (more) to do: back to idle without a message.
+  const endQuietly = (): void => {
+    state = "idle";
+    followingUp = false;
+    o.setOrb("idle");
+    pill(undefined);
+  };
+
+  const listen = (followUp: boolean, text: string = VOICE_MESSAGES.listening): void => {
+    if (followTimer !== undefined) clearTimeout(followTimer);
+    followTimer = undefined;
+    state = "listening";
+    followingUp = followUp;
+    o.onListen?.();
+    dropLive();
+    live = o.live?.();
+    o.setOrb("listening");
+    pill({ mode: "listening", text });
+    o.startCapture();
+  };
+
+  // After an answer: listen again once Peb has said it. A message being read stays in the pill.
+  const scheduleFollowUp = (message: string | undefined): void => {
+    const f = o.followUp;
+    if (f === undefined || followUps >= MAX_FOLLOW_UPS) return;
+    session += 1;
+    const mine = session;
+    void f.speechDone().then(() => {
+      if (mine !== session) return;
+      followTimer = setTimeout(() => {
+        followTimer = undefined;
+        if (mine !== session || state !== "idle" || !f.enabled()) return;
+        followUps += 1;
+        listen(true, message);
+      }, FOLLOW_UP_DELAY_MS);
+    });
   };
 
   return {
@@ -67,13 +169,9 @@ export function createVoice(o: {
         o.stopCapture();
         return;
       }
-      state = "listening";
-      o.onListen?.();
-      dropLive();
-      live = o.live?.();
-      o.setOrb("listening");
-      pill({ mode: "listening", text: VOICE_MESSAGES.listening });
-      o.startCapture();
+      session += 1;
+      followUps = 0;
+      listen(false);
     },
 
     // A piece of the sentence while it is said, for live ears.
@@ -87,15 +185,20 @@ export function createVoice(o: {
       state = "busy";
       o.setOrb("working");
       try {
-        const session = live;
+        const liveSession = live;
         live = undefined;
         // Live words if they came; otherwise the whole sentence goes the ordinary way.
         const words =
-          session === undefined
+          liveSession === undefined
             ? await o.transcribe(samples)
-            : ((await session.finish()) ?? (await o.transcribe(samples)));
+            : ((await liveSession.finish()) ?? (await o.transcribe(samples)));
         if (!words.ok) {
           finishWith(words.error);
+          return;
+        }
+        // In a follow-up, nothing caught or a goodbye ends the conversation without a word.
+        if (followingUp && (words.value === "" || isGoodbye(words.value))) {
+          endQuietly();
           return;
         }
         if (words.value === "") {
@@ -105,12 +208,13 @@ export function createVoice(o: {
         pill({ mode: "words", text: words.value });
         const result = await o.ask(words.value);
         // A failure or Peb's own answer stays in the pill to be read; a task done hides it.
-        if (!result.ok || result.reply === true) {
-          finishWith(result.message);
-          return;
+        const shown = !result.ok || result.reply === true;
+        if (shown) showMessage(result.message);
+        else {
+          state = "idle";
+          pill(undefined);
         }
-        state = "idle";
-        pill(undefined);
+        scheduleFollowUp(shown ? result.message : undefined);
       } catch (error) {
         console.error("Peb could not finish a spoken request", error);
         finishWith(VOICE_MESSAGES.failed);
@@ -121,6 +225,10 @@ export function createVoice(o: {
     problem: (problem: VoiceProblem): void => {
       if (state !== "listening") return;
       dropLive();
+      if (problem === "no-speech" && followingUp) {
+        endQuietly();
+        return;
+      }
       finishWith(problem === "mic" ? VOICE_MESSAGES.mic : VOICE_MESSAGES.noSpeech);
     },
   };

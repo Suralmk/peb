@@ -420,8 +420,9 @@ export function Memory() {
         {confirming ? (
           <div className="confirm" role="alertdialog" aria-label="Forget everything?">
             <p className="confirm__text">
-              Forget everything I know about you? Your name, what you told me, folders, work modes
-              and what I've learned are removed from this computer. This can't be undone.
+              Forget everything I know about you? Your name, what you told me, folders, work modes,
+              what I've learned and our conversation are removed from this computer. This can't be
+              undone.
             </p>
             {forgetFailed && (
               <p className="confirm__text confirm__text--error" role="alert">

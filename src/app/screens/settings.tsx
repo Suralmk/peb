@@ -50,6 +50,15 @@ export function Settings() {
         <WakeWordRow />
         <SensitivityRow />
         <DoneSoundRow />
+        <SettingsRow title="Keep listening" description="After I answer, I listen for more">
+          <div className="control-end">
+            <Switch
+              label="Keep listening"
+              checked={settings.followUp}
+              onChange={(followUp) => void updateSettings({ followUp })}
+            />
+          </div>
+        </SettingsRow>
       </GlassCard>
 
       <SectionLabel>Orb</SectionLabel>

@@ -80,7 +80,8 @@ describe("createAssistant", () => {
       message: "I can't do that yet. You can see what I can do in Skills.",
     });
     expect(t.launched).toEqual([]);
-    expect(t.states.at(-1)).toBe("idle");
+    // Left working: the caller settles it (speaking while Peb says it, or idle).
+    expect(t.states.at(-1)).toBe("working");
   });
 
   it("gives the brain's own short answer as a reply when no skill fits", async () => {
@@ -91,7 +92,7 @@ describe("createAssistant", () => {
       reply: true,
     });
     expect(t.launched).toEqual([]);
-    expect(t.states.at(-1)).toBe("idle");
+    expect(t.states.at(-1)).toBe("working");
   });
 
   it("passes the conversation so far to the brain", async () => {

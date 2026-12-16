@@ -5,6 +5,7 @@ const STATE_LABELS: Record<OrbState, string> = {
   idle: "Idle",
   listening: "Listening",
   working: "Working",
+  speaking: "Speaking",
   done: "Done",
 };
 

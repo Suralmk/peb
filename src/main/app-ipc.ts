@@ -37,6 +37,8 @@ export type AppHandlerDeps = {
   // A typed request: brain (or phrase matcher) → engine. See assistant.ts.
   assistantAsk: (text: string) => Promise<Answer>;
   conversation: () => Exchange[];
+  // "Forget everything" also forgets the conversation kept on disk.
+  clearConversation: () => void;
   recentActivity: (count: number) => ActivityEntry[];
   // Local Whisper's files: whether they're here, and downloading them (ADR 0007).
   whisperFiles: () => WhisperFiles;
@@ -79,7 +81,11 @@ export function createAppHandlers(d: AppHandlerDeps) {
       return next.ok ? d.memory.set(next.value) : next;
     },
 
-    memoryForgetAll: (): Result<Memory> => d.memory.reset(),
+    memoryForgetAll: (): Result<Memory> => {
+      const result = d.memory.reset();
+      if (result.ok) d.clearConversation();
+      return result;
+    },
 
     keysSet: (provider: unknown, key: unknown): Result<true> => {
       if (!isKeyProvider(provider)) return fail("unknown provider");

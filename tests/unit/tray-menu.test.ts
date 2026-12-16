@@ -20,7 +20,7 @@ describe("buildTrayMenuTemplate", () => {
     expect(labels(false)).toEqual(["Open Peb", "separator", "Quit Peb"]);
   });
 
-  it("lists the four states as radio items with the current one checked", () => {
+  it("lists the five states as radio items with the current one checked", () => {
     const menu = buildTrayMenuTemplate({
       isDev: true,
       current: "working",
@@ -31,7 +31,7 @@ describe("buildTrayMenuTemplate", () => {
     const sub = menu[1]?.submenu;
     expect(Array.isArray(sub)).toBe(true);
     const items = sub as { label?: string; type?: string; checked?: boolean }[];
-    expect(items.map((i) => i.label)).toEqual(["Idle", "Listening", "Working", "Done"]);
+    expect(items.map((i) => i.label)).toEqual(["Idle", "Listening", "Working", "Speaking", "Done"]);
     expect(items.every((i) => i.type === "radio")).toBe(true);
     expect(items.find((i) => i.checked)?.label).toBe("Working");
   });
@@ -46,7 +46,7 @@ describe("buildTrayMenuTemplate", () => {
       onState: (s) => picked.push(s),
     });
     const items = menu[1]?.submenu as { click?: () => void }[];
-    items[3]?.click?.();
+    items[4]?.click?.();
     expect(picked).toEqual(["done"]);
   });
 });

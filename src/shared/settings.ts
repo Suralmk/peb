@@ -60,6 +60,8 @@ export type Settings = {
   startWithWindows: boolean;
   notifications: boolean;
   learn: boolean;
+  // After answering a spoken request, listen again for a follow-up (v0.3.0).
+  followUp: boolean;
   shortcut: string;
   setup: { completed: boolean; step: SetupStep };
 };
@@ -79,6 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
   startWithWindows: true,
   notifications: true,
   learn: true,
+  followUp: true,
   shortcut: "Ctrl + Alt + Space",
   setup: { completed: false, step: 0 },
 };
@@ -100,6 +103,7 @@ const checkSettings: Check = shape({
   startWithWindows: bool,
   notifications: bool,
   learn: bool,
+  followUp: bool,
   shortcut: text(1, 40),
   setup: shape({ completed: bool, step: intRange(0, LAST_SETUP_STEP) }),
 });

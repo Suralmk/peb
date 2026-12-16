@@ -7,9 +7,10 @@ import {
 import { isOrbState } from "../../src/shared/orb";
 
 describe("isOrbState", () => {
-  it("accepts the four states", () => {
+  it("accepts the five states", () => {
     expect(isOrbState("done")).toBe(true);
     expect(isOrbState("idle")).toBe(true);
+    expect(isOrbState("speaking")).toBe(true);
   });
 
   it("rejects anything else", () => {
@@ -64,12 +65,33 @@ describe("createOrbStateController", () => {
     expect(orb.get()).toBe("idle");
   });
 
-  it("hold and release do nothing unless the orb is done", () => {
-    const orb = createOrbStateController(() => undefined);
+  it("wakes to speaking when Peb answers in words, instead of going to sleep", () => {
+    const seen: string[] = [];
+    const orb = createOrbStateController((s) => seen.push(s));
     orb.set("working");
+    orb.hold();
+    expect(orb.get()).toBe("speaking");
+    vi.advanceTimersByTime(30_000);
+    expect(orb.get()).toBe("speaking");
+    orb.release();
+    vi.advanceTimersByTime(AFTER_SPEECH_MS - 1);
+    expect(orb.get()).toBe("speaking");
+    vi.advanceTimersByTime(1);
+    expect(seen).toEqual(["working", "speaking", "idle"]);
+  });
+
+  it("a timer or late answer spoken while idle wakes the orb too", () => {
+    const orb = createOrbStateController(() => undefined);
+    orb.hold();
+    expect(orb.get()).toBe("speaking");
+  });
+
+  it("speaking never interrupts listening", () => {
+    const orb = createOrbStateController(() => undefined);
+    orb.set("listening");
     orb.hold();
     orb.release();
     vi.advanceTimersByTime(10_000);
-    expect(orb.get()).toBe("working");
+    expect(orb.get()).toBe("listening");
   });
 });
