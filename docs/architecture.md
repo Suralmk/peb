@@ -103,7 +103,10 @@ find-file (Peb's own bounded walker over the user folders, `src/main/capabilitie
 set-volume, change-volume, lock-computer, media-control and window-control (fixed virtual keys and
 user32 calls through koffi, `src/main/os/input.ts`), set-timer and cancel-timers (`src/main/timers.ts`,
 saved to `timers.json`, a Windows notification, the done sound and the pill when one ends), and
-start-work-mode (work modes saved in Memory).
+start-work-mode (work modes saved in Memory). v0.3.1 (ADR 0010): close-app and switch-to-app
+(the open windows through user32, `src/main/os/open-windows.ts`, closed with `WM_CLOSE` like the ✕
+button, never force-quit), date-time, battery-status, open-settings (fixed `ms-settings:` pages),
+screenshot (Pictures\Screenshots) and brightness (built-in screens, WMI).
 
 Skill groups, as shown in the brand screenshots: Open apps, Open folders and projects (including a
 folder in VS Code), Links and web search, Find files, System controls, Timers and reminders, Media

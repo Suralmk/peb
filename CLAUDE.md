@@ -268,5 +268,9 @@ Peb's voice. Next in v0.3.0: the everyday skills in the roadmap (close-app, swit
 open-website, system-power, open-settings, brightness, battery, weather, date-time, notes,
 screenshot), the wake word and OpenAI ears.
 
+v0.3.1 (branch `v0.3.1-everyday-skills`, ADR 0010): seven small skills: close-app and
+switch-to-app (`src/main/os/open-windows.ts`, `WM_CLOSE`, never force-quit), date-time,
+battery-status, open-settings, screenshot and brightness. Bug fixes are planned for v0.3.2.
+
 Commands: `pnpm dev` (run the app), `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`,
 `pnpm format`, `pnpm dist` (Windows installer). Node 24 (see `.nvmrc`), pnpm 12.
