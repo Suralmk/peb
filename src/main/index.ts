@@ -161,7 +161,9 @@ function start(): void {
   timers.load();
 
   // Skills: the engine runs only registered skills whose group is switched on.
-  const capabilities = createCapabilities(memory, timers);
+  const capabilities = createCapabilities(memory, timers, {
+    hideForCapture: orbWindow.hideForCapture,
+  });
   capabilities.warm();
   const activity = createActivityLog(join(userData, "activity.json"));
   const skills = createSkillRunner({

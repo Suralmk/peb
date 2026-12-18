@@ -99,8 +99,34 @@ describe("matchPhrase", () => {
   });
 
   it("returns nothing for text it doesn't understand", () => {
-    expect(m("what's the time")).toBeUndefined();
+    expect(m("tell me a joke")).toBeUndefined();
     expect(m("open")).toBeUndefined();
     expect(m("")).toBeUndefined();
+  });
+});
+
+describe("matchPhrase (v0.3.1)", () => {
+  it("closes and switches to apps by name, not 'this'", () => {
+    expect(m("close Telegram")).toEqual({ skill: "close-app", params: { app: "Telegram" } });
+    expect(m("Hey Peb, quit spotify please")).toEqual({
+      skill: "close-app",
+      params: { app: "spotify" },
+    });
+    expect(m("close this")).toBeUndefined();
+    expect(m("close the window")).toBeUndefined();
+    expect(m("switch to Chrome")).toEqual({ skill: "switch-to-app", params: { app: "Chrome" } });
+    expect(m("switch back to vs code")).toEqual({
+      skill: "switch-to-app",
+      params: { app: "vs code" },
+    });
+  });
+
+  it("answers the time and date, the battery, and takes a screenshot", () => {
+    expect(m("what time is it?")).toEqual({ skill: "date-time", params: { part: "time" } });
+    expect(m("What's the time")).toEqual({ skill: "date-time", params: { part: "time" } });
+    expect(m("what's the date today")).toEqual({ skill: "date-time", params: { part: "date" } });
+    expect(m("what day is it")).toEqual({ skill: "date-time", params: { part: "date" } });
+    expect(m("how's my battery")).toEqual({ skill: "battery-status", params: {} });
+    expect(m("take a screenshot")).toEqual({ skill: "screenshot", params: {} });
   });
 });

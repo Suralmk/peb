@@ -20,6 +20,8 @@ import { createOrbWindowOptions } from "./window-options";
 export type OrbWindow = {
   setState: (state: OrbState) => void;
   setVisible: (visible: boolean) => void;
+  // Makes the orb see-through for a moment, so a screenshot doesn't show it (v0.3.1).
+  hideForCapture: (hidden: boolean) => void;
   setLook: (look: OrbLook) => void;
   setPill: (pill: Pill | undefined) => void;
   capture: (command: CaptureCommand) => void;
@@ -164,6 +166,9 @@ export function createOrbWindow(o: {
       if (!window.isDestroyed()) window.webContents.send(IPC.orbState, next);
     },
     setVisible: visibility.set,
+    hideForCapture: (hidden) => {
+      if (!window.isDestroyed()) window.setOpacity(hidden ? 0 : 1);
+    },
     setLook: (next) => {
       const moved = next.position !== look.position;
       look = next;

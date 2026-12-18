@@ -1,16 +1,38 @@
 import { execFile, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { win32 } from "node:path";
-import { app, shell } from "electron";
+import { app, desktopCapturer, screen, shell } from "electron";
 import { MAX_NOTES, type Memory, type NamedFolder } from "../../shared/memory";
 import type { Capabilities, TimerInfo } from "../../skills/capabilities";
+import { createBrightness } from "../os/brightness";
 import { createInput, loadUser32 } from "../os/input";
+import { createOpenWindows } from "../os/open-windows";
+import { readBattery } from "../os/power";
+import { loadWindowSystem } from "../os/win32-windows";
 import type { JsonStore } from "../store/json-store";
 import { createAppIndex } from "./app-index";
 import { findEditor } from "./editors";
 import { createFileFinder } from "./file-finder";
 import { createFolderFinder } from "./folders";
 import { matchName } from "./match-name";
+import { saveScreenshots } from "./screenshot";
+import { SETTINGS_URIS } from "./settings-pages";
+
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+// The size to ask for so the largest screen comes back at full resolution.
+function largestScreen(): { width: number; height: number } {
+  let width = 0;
+  let height = 0;
+  for (const d of screen.getAllDisplays()) {
+    width = Math.max(width, Math.round(d.size.width * d.scaleFactor));
+    height = Math.max(height, Math.round(d.size.height * d.scaleFactor));
+  }
+  return { width, height };
+}
 
 // The real capabilities: the only code that touches the computer on a skill's behalf. Every
 // program is a fixed binary started with an argument array; nothing is ever run through a shell.
@@ -64,8 +86,15 @@ export function createCapabilities(
     start: (minutes: number, label: string) => TimerInfo;
     cancelAll: () => number;
   },
+  orb: { hideForCapture: (hidden: boolean) => void },
 ): Capabilities & { warm: () => void } {
   const input = createInput(loadUser32());
+  const openWindows = createOpenWindows({
+    system: loadWindowSystem(),
+    ownPid: process.pid,
+    sleep,
+  });
+  const brightness = createBrightness();
   // Find files: the user's known folders plus the folders saved in Memory.
   const files = createFileFinder({
     roots: () => [...knownFolders().map((f) => f.path), ...memory.get().folders.map((f) => f.path)],
@@ -146,5 +175,57 @@ export function createCapabilities(
         return Promise.resolve(saved.ok ? "saved" : "failed");
       },
     },
+    running: {
+      find: (name) => {
+        try {
+          return Promise.resolve(openWindows.find(name));
+        } catch {
+          return Promise.resolve({ kind: "unavailable" });
+        }
+      },
+      close: (entry) => openWindows.close(entry),
+      focus: (entry) => {
+        try {
+          return Promise.resolve(openWindows.focus(entry));
+        } catch {
+          return Promise.resolve(false);
+        }
+      },
+    },
+    clock: {
+      now: () => new Date(),
+      hour12: () => {
+        const cycle = new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions()
+          .hourCycle;
+        return cycle === "h11" || cycle === "h12";
+      },
+    },
+    power: {
+      battery: () => Promise.resolve(readBattery()),
+    },
+    systemSettings: {
+      // A fixed ms-settings address from the table; never text from the request.
+      open: (page) => shell.openExternal(SETTINGS_URIS[page]),
+    },
+    screen: {
+      capture: () =>
+        saveScreenshots({
+          pictures: app.getPath("pictures"),
+          now: new Date(),
+          hideOrb: orb.hideForCapture,
+          sleep,
+          capture: async () => {
+            const sources = await desktopCapturer.getSources({
+              types: ["screen"],
+              thumbnailSize: largestScreen(),
+            });
+            return sources.map((s) => ({
+              empty: s.thumbnail.isEmpty(),
+              png: () => s.thumbnail.toPNG(),
+            }));
+          },
+        }),
+    },
+    display: brightness,
   };
 }

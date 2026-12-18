@@ -1,0 +1,30 @@
+import type { SettingsPage } from "../../skills/capabilities";
+
+// The fixed ms-settings addresses behind each Settings page Peb may open (v0.3.1).
+export const SETTINGS_URIS: Record<SettingsPage, string> = {
+  home: "ms-settings:",
+  bluetooth: "ms-settings:bluetooth",
+  wifi: "ms-settings:network-wifi",
+  network: "ms-settings:network-status",
+  vpn: "ms-settings:network-vpn",
+  display: "ms-settings:display",
+  "night-light": "ms-settings:nightlight",
+  sound: "ms-settings:sound",
+  notifications: "ms-settings:notifications",
+  power: "ms-settings:powersleep",
+  storage: "ms-settings:storagesense",
+  apps: "ms-settings:appsfeatures",
+  "default-apps": "ms-settings:defaultapps",
+  background: "ms-settings:personalization-background",
+  themes: "ms-settings:themes",
+  mouse: "ms-settings:mousetouchpad",
+  keyboard: "ms-settings:typing",
+  "date-time": "ms-settings:dateandtime",
+  language: "ms-settings:regionlanguage",
+  accounts: "ms-settings:yourinfo",
+  privacy: "ms-settings:privacy",
+  microphone: "ms-settings:privacy-microphone",
+  camera: "ms-settings:privacy-webcam",
+  printers: "ms-settings:printers",
+  "windows-update": "ms-settings:windowsupdate",
+};

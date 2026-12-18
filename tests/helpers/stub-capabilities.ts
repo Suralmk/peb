@@ -22,5 +22,18 @@ export function stubCapabilities(): Capabilities {
     },
     modes: { find: () => ({ kind: "none" }) },
     notes: { add: () => Promise.resolve("saved") },
+    running: {
+      find: () => Promise.resolve({ kind: "none" }),
+      close: () => Promise.resolve({ closed: 1, stillOpen: 0 }),
+      focus: () => Promise.resolve(true),
+    },
+    clock: { now: () => new Date(2026, 11, 18, 15, 40), hour12: () => true },
+    power: { battery: () => Promise.resolve({ kind: "none" }) },
+    systemSettings: { open: () => Promise.resolve() },
+    screen: { capture: () => Promise.resolve(undefined) },
+    display: {
+      brightness: () => Promise.resolve(undefined),
+      setBrightness: () => Promise.resolve(false),
+    },
   };
 }

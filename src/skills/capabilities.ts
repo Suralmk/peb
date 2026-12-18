@@ -34,6 +34,51 @@ export type WindowAction = (typeof WINDOW_ACTIONS)[number];
 
 export type TimerInfo = { label: string; endsAt: number };
 
+// An app with at least one window open (v0.3.1). `id` is Peb's own key for it, never a handle or
+// a path the model gives.
+export type OpenApp = { name: string; id: string };
+
+export type CloseResult = { closed: number; stillOpen: number };
+
+export type BatteryStatus =
+  | { kind: "none" }
+  | { kind: "unknown" }
+  | { kind: "battery"; percent: number; pluggedIn: boolean; minutesLeft?: number };
+
+// Windows Settings pages Peb may open. The real ms-settings addresses live in
+// src/main/capabilities/settings-pages.ts; the model only picks one of these names.
+export const SETTINGS_PAGES = {
+  home: "Settings",
+  bluetooth: "Bluetooth settings",
+  wifi: "Wi-Fi settings",
+  network: "Network settings",
+  vpn: "VPN settings",
+  display: "Display settings",
+  "night-light": "Night light settings",
+  sound: "Sound settings",
+  notifications: "Notification settings",
+  power: "Power settings",
+  storage: "Storage settings",
+  apps: "Installed apps",
+  "default-apps": "Default apps",
+  background: "Background settings",
+  themes: "Theme settings",
+  mouse: "Mouse settings",
+  keyboard: "Typing settings",
+  "date-time": "Date and time settings",
+  language: "Language settings",
+  accounts: "Account settings",
+  privacy: "Privacy settings",
+  microphone: "Microphone privacy settings",
+  camera: "Camera privacy settings",
+  printers: "Printer settings",
+  "windows-update": "Windows Update",
+} as const;
+export type SettingsPage = keyof typeof SETTINGS_PAGES;
+export const SETTINGS_PAGE_IDS = Object.keys(SETTINGS_PAGES) as SettingsPage[];
+
+export type ScreenshotSaved = { files: number; folder: string };
+
 export type Capabilities = {
   apps: {
     find: (name: string) => Promise<NameMatch<AppEntry> | { kind: "unavailable" }>;
@@ -84,6 +129,33 @@ export type Capabilities = {
   // Things the user asks Peb to remember, kept in Memory (v0.3.0).
   notes: {
     add: (text: string) => Promise<NoteAdded>;
+  };
+  // Apps with open windows (v0.3.1): close asks politely, like clicking ✕, never force-quits.
+  running: {
+    find: (name: string) => Promise<NameMatch<OpenApp> | { kind: "unavailable" }>;
+    close: (app: OpenApp) => Promise<CloseResult>;
+    // Brings the app's front-most window forward. False when it could not.
+    focus: (app: OpenApp) => Promise<boolean>;
+  };
+  clock: {
+    now: () => Date;
+    // True when this computer shows the time as 3:40 PM rather than 15:40.
+    hour12: () => boolean;
+  };
+  power: {
+    battery: () => Promise<BatteryStatus>;
+  };
+  systemSettings: {
+    open: (page: SettingsPage) => Promise<void>;
+  };
+  screen: {
+    // Saves the screen to Pictures\Screenshots. Undefined when nothing could be captured.
+    capture: () => Promise<ScreenshotSaved | undefined>;
+  };
+  display: {
+    // Undefined when this screen's brightness can't be read (most desktop monitors).
+    brightness: () => Promise<number | undefined>;
+    setBrightness: (level: number) => Promise<boolean>;
   };
 };
 

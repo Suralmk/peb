@@ -42,6 +42,9 @@ const WEB_ENDINGS = new Set(
   ),
 );
 
+// "Close this", "close the window": the window in front, not an app by name. Left to the brain.
+const PRONOUNS = /^(?:it|this|that|this\s+(?:one|app|window)|the\s+(?:app|window))$/i;
+
 function isLink(target: string): boolean {
   if (EXPLICIT_LINK.test(target)) return true;
   const ending = BARE_DOMAIN.exec(target)?.[2];
@@ -97,6 +100,32 @@ export function matchPhrase(text: string, folders: readonly string[]): SkillRequ
       skill: "open-folder-in-editor",
       params: editor === undefined ? { folder } : { folder, editor },
     };
+  }
+
+  // v0.3.1: closing and switching apps, the time, the battery, a screenshot.
+  m = /^(?:close|quit)\s+(.+)$/i.exec(t);
+  if (m?.[1] !== undefined) {
+    const app = m[1].trim();
+    return PRONOUNS.test(app) ? undefined : { skill: "close-app", params: { app } };
+  }
+  m = /^switch\s+(?:back\s+)?to\s+(.+)$/i.exec(t);
+  if (m?.[1] !== undefined) {
+    const app = m[1].trim();
+    return PRONOUNS.test(app) ? undefined : { skill: "switch-to-app", params: { app } };
+  }
+  if (/^(?:what(?:'s|\s+is)\s+the\s+time|what\s+time\s+is\s+it)(?:\s+now)?$/i.test(t)) {
+    return { skill: "date-time", params: { part: "time" } };
+  }
+  if (
+    /^(?:what(?:'s|\s+is)\s+(?:the\s+|today's\s+)?date(?:\s+today)?|what\s+day\s+is\s+it(?:\s+today)?)$/i.test(
+      t,
+    )
+  ) {
+    return { skill: "date-time", params: { part: "date" } };
+  }
+  if (/^(?:take\s+a\s+)?screen\s?shot$/i.test(t)) return { skill: "screenshot", params: {} };
+  if (/^(?:how(?:'s|\s+is)\s+)?(?:my\s+|the\s+)?battery(?:\s+level)?$/i.test(t)) {
+    return { skill: "battery-status", params: {} };
   }
 
   // "open X", "launch X", "start X", "go to X".
