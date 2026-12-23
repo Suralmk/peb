@@ -3,7 +3,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["out/", "dist/", "node_modules/", "docs/", ".superpowers/"] },
+  { ignores: ["out/", "**/dist/", "**/node_modules/", "docs/", ".superpowers/"] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {
@@ -22,11 +22,11 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
-    files: ["src/app/**", "src/orb/**"],
+    files: ["src/app/**", "src/orb/**", "web/src/**"],
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ["*.config.{ts,js}"],
+    files: ["**/*.config.{ts,js}"],
     rules: { "no-restricted-syntax": "off" },
   },
   {

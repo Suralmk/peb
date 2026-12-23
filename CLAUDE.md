@@ -48,6 +48,7 @@ Also read `docs/architecture.md` before structural changes, and `docs/decisions/
 | `src/memory/` | Local store and learning (profile, named folders, habits) |
 | `src/shared/` | Types and constants used by more than one part |
 | `tests/unit/`, `tests/integration/` | Tests |
+| `web/` | The website, peb.sura.work: its own Vite + React package (`web/README.md`) |
 | `scripts/` | Build and release helpers |
 
 ## 4. Working rules

@@ -1,0 +1,854 @@
+@import "./orb-art.css";
+
+@font-face {
+  font-family: "Gidolinya";
+  src: url("./fonts/gidolinya-regular.otf") format("opentype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Cabin";
+  src: url("./fonts/cabin-variable.ttf") format("truetype");
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  font-display: swap;
+}
+
+/* Tokens from docs/brand/Peb-Brand-Essentials.html, the same as the app's. */
+:root {
+  --peb-blue: #2660f0;
+  --night: #050816;
+  --navy: #0a1130;
+  --white: #ffffff;
+  --sky: #5b8cff;
+  --ice: #bfd3ff;
+  --haze: #9aabd6;
+  --hairline: rgba(160, 190, 255, 0.14);
+  --glass:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03)),
+    rgba(8, 14, 40, 0.45);
+  --glass-border: 1px solid rgba(160, 190, 255, 0.22);
+  --ease: 350ms ease;
+  --dock-scale: 1.1;
+  --dock-lift: 0px;
+  --dock-fade: 1;
+  /* Room the orb and its pill need at the bottom of the window. */
+  --dock-room: 232px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--night);
+  scroll-behavior: smooth;
+  /* Keyboard focus never lands under the top bar or Peb. */
+  scroll-padding: 88px 0 var(--dock-room);
+}
+
+body {
+  margin: 0;
+  color: var(--ice);
+  font:
+    400 17px/1.55 "Cabin",
+    system-ui,
+    sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: "Gidolinya", system-ui, sans-serif;
+  font-weight: 400;
+  color: var(--white);
+  -webkit-text-stroke: 0.022em currentColor;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(48px, 9vw, 96px);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+}
+
+h2 {
+  font-size: clamp(36px, 5.4vw, 60px);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+}
+
+h3 {
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+
+p,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sky);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lead {
+  max-width: 34em;
+  margin-top: 16px;
+  text-wrap: pretty;
+}
+
+/* ---------- Layers: page, then the light under Peb, the footer, Peb, the top bar ---------- */
+
+main {
+  position: relative;
+}
+
+.under {
+  position: fixed;
+  inset: auto 0 0;
+  height: 60vh;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The page melts into Night before it reaches Peb. */
+.under__fade {
+  position: absolute;
+  inset: auto 0 0;
+  height: 300px;
+  background: linear-gradient(transparent, var(--night) 46%);
+  opacity: var(--dock-fade);
+}
+
+.footer {
+  position: relative;
+  z-index: 2;
+}
+
+.dock {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 3;
+  height: 0;
+  transform: translateY(calc(var(--dock-lift) * -1));
+  pointer-events: none;
+}
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+
+/* The app's glow: three pools in the orb's colours, drifting and blending. */
+.glow__pool {
+  position: absolute;
+  bottom: -31vh;
+  left: 50%;
+  width: 110vw;
+  height: 58vh;
+  margin-left: -55vw;
+  transform-origin: 50% 100%;
+  animation: glow-drift 16s ease-in-out infinite alternate;
+}
+
+.glow__pool--blue {
+  --from: -7vw;
+  --to: 7vw;
+  background: radial-gradient(
+    closest-side,
+    rgba(47, 107, 255, 0.88),
+    rgba(38, 96, 240, 0.4) 52%,
+    transparent
+  );
+}
+
+.glow__pool--sky {
+  --from: 24vw;
+  --to: -10vw;
+  width: 80vw;
+  height: 52vh;
+  margin-left: -40vw;
+  background: radial-gradient(
+    closest-side,
+    rgba(91, 140, 255, 0.3),
+    rgba(91, 140, 255, 0.12) 55%,
+    transparent
+  );
+  animation-duration: 21s;
+}
+
+.glow__pool--cyan {
+  --from: -30vw;
+  --to: 14vw;
+  width: 70vw;
+  height: 48vh;
+  margin-left: -35vw;
+  background: radial-gradient(
+    closest-side,
+    rgba(34, 211, 238, 0.32),
+    rgba(34, 211, 238, 0.12) 55%,
+    transparent
+  );
+  animation-duration: 27s;
+}
+
+@keyframes glow-drift {
+  from {
+    transform: translateX(var(--from)) scaleY(0.86);
+  }
+  to {
+    transform: translateX(var(--to)) scaleY(1);
+  }
+}
+
+/* ---------- Peb ---------- */
+
+.dock__orb {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 115px;
+  height: 115px;
+  margin-left: -57.5px;
+  transform-origin: 50% 100%;
+  transform: scale(var(--dock-scale));
+}
+
+.dock .orb__core {
+  pointer-events: none;
+}
+
+/* In the pill's own words: the brand's listening pill, growing upward as the text wraps. */
+.pill {
+  position: absolute;
+  left: 50%;
+  bottom: calc(115px * var(--dock-scale) * 1.16 + 8px);
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(520px, calc(100vw - 32px));
+  min-width: 200px;
+  padding: 14px 28px;
+  border: 1px solid rgba(160, 190, 255, 0.3);
+  border-radius: 29px;
+  background: rgba(11, 17, 38, 0.94);
+  color: var(--white);
+  font-size: 17px;
+  line-height: 1.35;
+  text-align: center;
+  opacity: 0;
+  transition: opacity var(--ease);
+}
+
+.pill[data-shown="true"] {
+  opacity: 1;
+}
+
+/* ---------- Top bar ---------- */
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px clamp(16px, 4vw, 48px);
+  background: linear-gradient(var(--night) 40%, transparent);
+}
+
+.top__nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--white);
+  text-decoration: none;
+}
+
+.logo__mark {
+  width: 22px;
+  height: 22px;
+}
+
+.logo__word {
+  font:
+    400 26px/1 "Gidolinya",
+    sans-serif;
+  -webkit-text-stroke: 0.022em currentColor;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 16px;
+  text-decoration: none;
+}
+
+.tab:hover {
+  color: var(--white);
+}
+
+.tab[aria-current="page"] {
+  background: #152240;
+  color: var(--white);
+}
+
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: var(--peb-blue);
+  color: var(--white);
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+/* ---------- Buttons ---------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 28px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--white);
+  text-decoration: none;
+  transition:
+    background-color var(--ease),
+    border-color var(--ease);
+}
+
+.button--primary {
+  background: var(--peb-blue);
+}
+
+.button--primary:hover {
+  background: #1f52d2;
+}
+
+.button--outline {
+  border-color: rgba(160, 190, 255, 0.34);
+}
+
+.button--outline:hover {
+  border-color: var(--sky);
+  background: rgba(160, 190, 255, 0.08);
+}
+
+.button--small {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 16px;
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+/* ---------- Home ---------- */
+
+.hero,
+.feature,
+.get,
+.intro,
+.missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-inline: 20px;
+  text-align: center;
+}
+
+.hero {
+  min-height: calc(100svh - 76px);
+  padding-top: clamp(12px, 6svh, 72px);
+}
+
+.hero .lead {
+  margin-inline: auto;
+  font-size: 19px;
+}
+
+.feature {
+  justify-content: center;
+  min-height: 100svh;
+  padding-top: 88px;
+  padding-bottom: var(--dock-room);
+}
+
+.scene {
+  width: min(560px, 100%);
+  margin-top: 28px;
+}
+
+.card {
+  padding: 8px 24px;
+  border: var(--glass-border);
+  border-radius: 18px;
+  background: var(--glass);
+  text-align: left;
+}
+
+.asks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.ask {
+  min-height: 44px;
+  padding: 0 18px;
+  border: var(--glass-border);
+  border-radius: 999px;
+  background: rgba(160, 190, 255, 0.06);
+  color: var(--ice);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    border-color var(--ease),
+    color var(--ease);
+}
+
+.ask:hover {
+  border-color: var(--sky);
+  color: var(--white);
+}
+
+/* Three windows side by side, waiting; the one asked for comes to the front. */
+.scene--open {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: min(680px, 100%);
+  padding: 16px 0;
+}
+
+.window {
+  position: relative;
+  margin-inline: -8px;
+  border: var(--glass-border);
+  border-radius: 14px;
+  background: var(--navy);
+  text-align: left;
+  opacity: 0.62;
+  transform: scale(0.9);
+  transition:
+    transform var(--ease),
+    opacity var(--ease),
+    border-color var(--ease);
+}
+
+.window[data-open="true"] {
+  z-index: 1;
+  opacity: 1;
+  transform: scale(1.1);
+  border-color: var(--sky);
+}
+
+.window__title {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.window ul {
+  padding: 8px;
+}
+
+.window li {
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.window[data-open="true"] li[data-hit="true"] {
+  background: #1b3a86;
+  color: var(--white);
+}
+
+.level {
+  display: grid;
+  grid-template-columns: 92px 1fr 44px;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+}
+
+.level + .level,
+.note + .note .note__inner {
+  border-top: 1px solid var(--hairline);
+}
+
+.level__label {
+  color: var(--white);
+  font-weight: 600;
+}
+
+.level__track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(160, 190, 255, 0.16);
+  overflow: hidden;
+}
+
+.level__fill {
+  display: block;
+  height: 100%;
+  background: var(--sky);
+  transform-origin: 0 50%;
+  transition: transform 700ms ease;
+}
+
+.level__value {
+  color: var(--white);
+  font:
+    400 24px/1 "Gidolinya",
+    sans-serif;
+  text-align: right;
+}
+
+.level__icon {
+  justify-self: end;
+  width: 20px;
+  height: 20px;
+  fill: var(--white);
+}
+
+.note {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--ease),
+    opacity var(--ease);
+}
+
+.note[data-shown="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.note__inner {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  align-items: center;
+  gap: 16px;
+  min-height: 0;
+  height: 50px;
+  overflow: hidden;
+}
+
+.note:not([data-shown="true"]) .note__inner {
+  height: auto;
+}
+
+.note__label {
+  color: var(--haze);
+  font-size: 15px;
+}
+
+.note__value {
+  color: var(--white);
+}
+
+.get {
+  min-height: 100svh;
+  justify-content: center;
+  padding-top: 88px;
+  padding-bottom: var(--dock-room);
+}
+
+.steps {
+  counter-reset: step;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+  max-width: 920px;
+  margin: 40px 0;
+  text-align: left;
+}
+
+.steps li {
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step);
+  display: block;
+  margin-bottom: 8px;
+  color: var(--sky);
+  font:
+    400 44px/1 "Gidolinya",
+    sans-serif;
+}
+
+.steps p {
+  margin-top: 8px;
+  font-size: 16px;
+}
+
+kbd {
+  padding: 2px 8px;
+  border: var(--glass-border);
+  border-radius: 8px;
+  color: var(--white);
+  font: inherit;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+.fine {
+  margin-top: 16px;
+  color: var(--haze);
+  font-size: 15px;
+}
+
+/* ---------- Features ---------- */
+
+.intro {
+  padding-top: clamp(32px, 9svh, 96px);
+}
+
+.skills {
+  width: min(960px, 100%);
+  margin: 72px auto 0;
+  padding-inline: 20px;
+}
+
+.skills__group {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 16px 40px;
+  padding-block: 32px;
+  border-top: 1px solid var(--hairline);
+}
+
+.skills__group h2 {
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: -0.02em;
+}
+
+.skill {
+  display: block;
+  width: calc(100% + 32px);
+  margin-inline: -16px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--ease);
+}
+
+.skill:hover {
+  background: rgba(160, 190, 255, 0.08);
+}
+
+.skill__say {
+  display: block;
+  color: var(--white);
+  font:
+    400 24px/30px "Gidolinya",
+    sans-serif;
+  -webkit-text-stroke: 0.022em currentColor;
+}
+
+.skill__what {
+  display: block;
+  margin-top: 2px;
+  color: var(--haze);
+  font-size: 16px;
+}
+
+.models > div + div {
+  margin-top: 20px;
+}
+
+.models dt {
+  color: var(--white);
+  font-weight: 600;
+}
+
+.missing {
+  padding-block: 72px var(--dock-room);
+}
+
+.missing .button {
+  margin-top: 28px;
+}
+
+/* ---------- Footer ---------- */
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+}
+
+.footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 28px;
+  padding: 24px 20px 232px;
+}
+
+.footer__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.footer__links a:hover {
+  color: var(--white);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* The line box is cut to the capitals, so Peb stands on the letters and they reach the edge. */
+.footer__word {
+  color: var(--white);
+  font:
+    400 min(56vw, 78svh) / 0.7 "Gidolinya",
+    sans-serif;
+  letter-spacing: -0.03em;
+  text-indent: -0.03em;
+  -webkit-text-stroke: 0.022em currentColor;
+  user-select: none;
+}
+
+/* ---------- Small windows ---------- */
+
+@media (max-width: 760px) {
+  .top__nav {
+    gap: 4px;
+  }
+
+  .tab {
+    padding: 0 14px;
+  }
+
+  .scene--open {
+    grid-template-columns: 1fr;
+    width: min(300px, 100%);
+    padding: 0;
+  }
+
+  .window {
+    grid-area: 1 / 1;
+    margin: 0;
+    opacity: 0;
+  }
+
+  .window:first-child {
+    opacity: 0.62;
+  }
+
+  .window[data-open="true"] {
+    transform: none;
+  }
+
+  .steps {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .steps li {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+  }
+
+  .steps li::before {
+    grid-row: span 2;
+  }
+
+  .skills__group {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
