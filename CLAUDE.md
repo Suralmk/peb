@@ -82,13 +82,13 @@ Also read `docs/architecture.md` before structural changes, and `docs/decisions/
 - Inputs are pill-shaped glass (52 px, 46 px inside cards) with a label above. The placeholder is an example, never the label. Dropdown arrow 18 px from the right edge.
 - Glass for surfaces (cards, inputs, pills, chips). Solid Peb Blue for actions. Solid Navy `#0A1130` for open dropdown lists and as the no-blur fallback. Never stack glass in glass more than once. No glass on light backgrounds.
 - Three layers max: Night background with the glow, glass surface, solid blue action. No drop shadows on cards.
-- One glow per screen, blue only, from the bottom only. No long text over its brightest part.
-- Type (ADR 0005): Gidolinya for headings, Cabin for body, interface and small uppercase labels, and the system mono stack (`"Cascadia Mono", Consolas, monospace`) for file paths. Sentence case headlines. Highlight at most one key word in blue.
+- One glow per screen, from the bottom only. In the main window it drifts slowly in the orb's blues and Cyan, blended (ADR 0011); elsewhere blue only. No long text over its brightest part.
+- Type (ADR 0005): Gidolinya for headings, Cabin for body, interface and small uppercase labels, Shiromeda Serif for Ge'ez letters when it is installed (never shipped, ADR 0011), and the system mono stack (`"Cascadia Mono", Consolas, monospace`) for file paths. Sentence case headlines. Highlight at most one key word in blue.
 - Gidolinya is Regular 400 only. Headings, card titles and the wordmark get a `0.022em` text stroke in `currentColor`; never bold, never synthesised bold. Size leads hierarchy: Display 96/92, H1 44/46, H2 36/42, H3 20/26 (ADR 0003).
 - Logo and icons: when the mark renders at 24 px or smaller (app icon tiles 32 px and below), drop the ribbon and enlarge the face.
 - Text contrast at least 4.5:1. On Night, use Sky or Ice for text, never Peb Blue text.
 - Spacing on a 4 px grid (4, 8, 12, 16, 24, 28, 32, 48). Radii: pill for controls, 18 px cards, 14 px small cards.
-- Motion: only the orb moves. State changes ease over 300 to 400 ms, no bouncing or flashing. Respect reduced motion.
+- Motion: only the orb and the main window's glow move. State changes ease over 300 to 400 ms, no bouncing or flashing. Respect reduced motion.
 - Voice: short, plain, first person ("I" for Peb, "you" for the user), honest. No error codes or model names up front.
 - Mascot: never change its colour, eyes, ribbons or proportions; never more than one Peb on screen; no strong emotions.
 
@@ -114,7 +114,8 @@ the screenshots and are approximate; tokens and the brand file win when they are
   Dark Night fill at high opacity (about `#0B1126` at 90 percent or more) with a 1 px pale blue
   border, because the wallpaper behind it is unknown and the text must stay readable. Inside: the
   words in Cabin 400, about 15 px, white, centred; no waveform (ADR 0009). Grows in
-  width with the text up to the column limit, then truncates at the start. Fades in and out over 300
+  width with the text up to the column limit, then wraps onto new lines and grows upward, with
+  29 px corners (ADR 0011). Shows the words live while they are said. Fades in and out over 300
   to 400 ms with the orb state.
 - **States:** idle, listening, working, done, exactly as in `orb-*.webp`, plus `speaking` (ADR
   0009): eyes open while Peb says a reply or a refusal, ribbons moving with its voice. Done shows
@@ -141,7 +142,7 @@ the screenshots and are approximate; tokens and the brand file win when they are
 
 ### Main window: shared skeleton
 
-- Window about 1280 wide. Night background `#050816` with one blue glow rising from the bottom
+- Window about 1280 wide. Night background `#050816` with one glow rising from the bottom
   edge, fixed to the window (content scrolls over it). Keep long text out of the brightest part.
 - Column 520 to 640 px, centred. Under the top bar: orb, headline (Gidolinya), one help line
   (Cabin, Ice/Haze), then the content, then the one primary button, then at most one text link
@@ -163,7 +164,8 @@ the screenshots and are approximate; tokens and the brand file win when they are
 - **Toggle list:** each item is its own small glass card (14 px radius) with title, example phrase in
   quotes as the description, and a switch on the right; 8 px between cards (Skills tab, Permissions).
 - **Home:** greeting by time of day with the user's name, then a glass input ("Open my portfolio in
-  VS Code") with a round Peb Blue send button inside its right end, then suggestion pills, then a
+  VS Code") with a microphone icon button and a round Peb Blue send button inside its right end
+  (spoken words show live in the conversation under it), then suggestion pills, then a
   "Recent" list: check icon, what was done, time on the right, hairline dividers, no card.
 - **Memory:** rows of label, value, `Edit` text link and a remove `x`. File paths in the mono stack.
   A "Keep learning" switch card. "Forget everything" at the end.
@@ -174,7 +176,7 @@ the screenshots and are approximate; tokens and the brand file win when they are
 - **Welcome and Setup done:** no glass card. Orb, headline, help line, (suggestion pills on Done),
   a centred primary button narrower than the column (about 360 px), and a one-line note under it.
 - **Settings mirrors setup:** every choice made in setup is editable in Settings with the same
-  options and wording. Settings also adds Voice (Off, Deepgram, ElevenLabs, MiniMax, Piper), wake word
+  options and wording. Settings also adds Voice (Off, Deepgram, ElevenLabs, MiniMax, Hasab, Piper), wake word
   sensitivity, shortcut, About with version, and "Run setup again".
 
 ### Decided screen questions (ADR 0006)
@@ -271,7 +273,13 @@ screenshot), the wake word and OpenAI ears.
 
 v0.3.1 (branch `v0.3.1-everyday-skills`, ADR 0010): seven small skills: close-app and
 switch-to-app (`src/main/os/open-windows.ts`, `WM_CLOSE`, never force-quit), date-time,
-battery-status, open-settings, screenshot and brightness. Bug fixes are planned for v0.3.2.
+battery-status, open-settings, screenshot and brightness.
+
+v0.3.2 (released, ADR 0011): live words in the pill; Deepgram and
+Hasab voices stream (`src/providers/tts/pcm.ts`, pieces played in `src/orb/speech.ts`); Hasab ears
+and voice (`src/providers/hasab.ts`, one key, language and speaker in Settings); the pill wraps.
+Hasab ears and Amharic answers were tried with a real key. Answers follow the chosen Hasab
+language; Home has a microphone button; web apps such as Pinterest close and open on their own.
 
 Commands: `pnpm dev` (run the app), `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`,
 `pnpm format`, `pnpm dist` (Windows installer). Node 24 (see `.nvmrc`), pnpm 12.

@@ -33,8 +33,8 @@ words. Peb can:
 
 Requests go to the AI brain you chose (OpenAI, Anthropic or Gemini with your own key, or Ollama on
 this computer); without one, Peb still understands simple phrases like "open Downloads". Speech is
-turned into words by Whisper on your computer, or by Deepgram with your own key (live, while you
-speak). Peb answers out loud if you pick a voice (Deepgram, ElevenLabs, MiniMax, or Piper on your
+turned into words by Whisper on your computer, or by Deepgram or Hasab with your own key (live,
+while you speak; Hasab also hears Amharic, Afaan Oromo and Tigrinya). Peb answers out loud if you pick a voice (Deepgram, ElevenLabs, MiniMax, Hasab, or Piper on your
 computer), and chats back when you ask something that isn't a task: it keeps the conversation,
 knows your name and what you told it, and after a spoken answer it keeps listening for your next
 sentence. Peb learns: a sentence the brain got right twice becomes a shortcut that skips the brain. Next: the wake word. Follow along in [docs/build-plan.md](docs/build-plan.md).
