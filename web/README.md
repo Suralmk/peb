@@ -14,6 +14,8 @@ pnpm build
 - `src/dock.tsx`: the one Peb on the page. `src/use-peb.ts`: how it acts out a request.
 - `src/orb-art.css` is a copy of `src/orb/orb-art.css` in the app. A root test
   (`tests/unit/web-site.test.ts`) fails when the copy or the skill list falls behind.
+- `public/theme.js` and `src/theme-button.tsx`: light and dark. In light mode Peb still sits on Night,
+  because the brand never puts the glowing orb on a light background.
 - `vercel.json`: clean addresses and security headers. No trackers, no requests to other sites.
 
 ## Vercel

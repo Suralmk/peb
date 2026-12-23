@@ -22,7 +22,7 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
-    files: ["src/app/**", "src/orb/**", "web/src/**"],
+    files: ["src/app/**", "src/orb/**", "web/src/**", "web/public/**"],
     languageOptions: { globals: globals.browser },
   },
   {

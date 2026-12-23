@@ -19,22 +19,54 @@
 :root {
   --peb-blue: #2660f0;
   --night: #050816;
-  --navy: #0a1130;
-  --white: #ffffff;
   --sky: #5b8cff;
   --ice: #bfd3ff;
-  --haze: #9aabd6;
+  /* Colours that change with the theme. Night is the default. */
+  --page: var(--night);
+  --strong: #ffffff;
+  --text: var(--ice);
+  --quiet: #9aabd6;
+  --accent: var(--sky);
   --hairline: rgba(160, 190, 255, 0.14);
-  --glass:
+  --card:
     linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03)),
     rgba(8, 14, 40, 0.45);
-  --glass-border: 1px solid rgba(160, 190, 255, 0.22);
+  --card-border: 1px solid rgba(160, 190, 255, 0.22);
+  --window: #0a1130;
+  --window-hit: #1b3a86;
+  --control: rgba(160, 190, 255, 0.06);
+  --control-hover: rgba(160, 190, 255, 0.1);
+  --outline: rgba(160, 190, 255, 0.34);
+  --track: rgba(160, 190, 255, 0.16);
+  --tab: #152240;
   --ease: 350ms ease;
   --dock-scale: 1.1;
   --dock-lift: 0px;
   --dock-fade: 1;
+  --horizon: 152px;
   /* Room the orb and its pill need at the bottom of the window. */
   --dock-room: 232px;
+  color-scheme: dark;
+}
+
+/* Paper, from the brand's light palette: solid white cards, because glass is for Night only. */
+:root[data-theme="light"] {
+  --page: #f1f3f8;
+  --strong: var(--night);
+  --text: #46506b;
+  --quiet: #56607c;
+  --accent: var(--peb-blue);
+  --hairline: #dde2ee;
+  --card: #ffffff;
+  --card-border: 1px solid #dde2ee;
+  --window: #ffffff;
+  --window-hit: #e8eeff;
+  --control: #ffffff;
+  --control-hover: #e8eeff;
+  --outline: #aeb9d3;
+  --track: #dde2ee;
+  --tab: #dfe7fb;
+  color-scheme: light;
 }
 
 *,
@@ -44,7 +76,7 @@
 }
 
 html {
-  background: var(--night);
+  background: var(--page);
   scroll-behavior: smooth;
   /* Keyboard focus never lands under the top bar or Peb. */
   scroll-padding: 88px 0 var(--dock-room);
@@ -52,7 +84,7 @@ html {
 
 body {
   margin: 0;
-  color: var(--ice);
+  color: var(--text);
   font:
     400 17px/1.55 "Cabin",
     system-ui,
@@ -68,7 +100,7 @@ h3 {
   margin: 0;
   font-family: "Gidolinya", system-ui, sans-serif;
   font-weight: 400;
-  color: var(--white);
+  color: var(--strong);
   -webkit-text-stroke: 0.022em currentColor;
   text-wrap: balance;
 }
@@ -110,7 +142,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--sky);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -129,7 +161,7 @@ a {
   text-wrap: pretty;
 }
 
-/* ---------- Layers: page, then the light under Peb, the footer, Peb, the top bar ---------- */
+/* ---------- Layers: page, the light, Peb, the footer's words, the top bar ---------- */
 
 main {
   position: relative;
@@ -153,7 +185,32 @@ main {
   opacity: var(--dock-fade);
 }
 
+/* Light mode: the light and Peb stay on Night, inside a wide horizon at the window's edge. */
+[data-theme="light"] .under {
+  height: 100vh;
+  clip-path: ellipse(max(90vw, 480px) var(--horizon) at 50% 100%);
+}
+
+[data-theme="light"] .under__fade {
+  height: 100%;
+  background: var(--night);
+  opacity: 1;
+}
+
 .footer {
+  position: relative;
+}
+
+/* The page ends in Night in both themes. */
+[data-theme="light"] .footer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--night);
+}
+
+.footer__links,
+.footer__word {
   position: relative;
   z-index: 2;
 }
@@ -161,7 +218,7 @@ main {
 .dock {
   position: fixed;
   inset: auto 0 0;
-  z-index: 3;
+  z-index: 1;
   height: 0;
   transform: translateY(calc(var(--dock-lift) * -1));
   pointer-events: none;
@@ -256,7 +313,7 @@ main {
 .pill {
   position: absolute;
   left: 50%;
-  bottom: calc(115px * var(--dock-scale) * 1.16 + 8px);
+  bottom: calc(115px * var(--dock-scale) * 1.16 + 14px);
   translate: -50% 0;
   width: max-content;
   max-width: min(520px, calc(100vw - 32px));
@@ -264,8 +321,8 @@ main {
   padding: 14px 28px;
   border: 1px solid rgba(160, 190, 255, 0.3);
   border-radius: 29px;
-  background: rgba(11, 17, 38, 0.94);
-  color: var(--white);
+  background: rgba(11, 17, 38, 0.96);
+  color: #ffffff;
   font-size: 17px;
   line-height: 1.35;
   text-align: center;
@@ -285,7 +342,7 @@ main {
   justify-content: space-between;
   gap: 16px;
   padding: 16px clamp(16px, 4vw, 48px);
-  background: linear-gradient(var(--night) 40%, transparent);
+  background: linear-gradient(var(--page) 40%, transparent);
 }
 
 .top__nav {
@@ -299,7 +356,7 @@ main {
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  color: var(--white);
+  color: var(--strong);
   text-decoration: none;
 }
 
@@ -326,12 +383,12 @@ main {
 }
 
 .tab:hover {
-  color: var(--white);
+  color: var(--strong);
 }
 
 .tab[aria-current="page"] {
-  background: #152240;
-  color: var(--white);
+  background: var(--tab);
+  color: var(--strong);
 }
 
 .skip {
@@ -341,11 +398,39 @@ main {
   padding: 12px 20px;
   border-radius: 999px;
   background: var(--peb-blue);
-  color: var(--white);
+  color: #ffffff;
 }
 
 .skip:focus {
   top: 12px;
+}
+
+.theme {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.theme:hover {
+  background: var(--control-hover);
+  color: var(--strong);
+}
+
+.theme .icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ---------- Buttons ---------- */
@@ -361,7 +446,7 @@ main {
   border-radius: 999px;
   font-weight: 600;
   font-size: 17px;
-  color: var(--white);
+  color: var(--strong);
   text-decoration: none;
   transition:
     background-color var(--ease),
@@ -370,6 +455,7 @@ main {
 
 .button--primary {
   background: var(--peb-blue);
+  color: #ffffff;
 }
 
 .button--primary:hover {
@@ -377,12 +463,12 @@ main {
 }
 
 .button--outline {
-  border-color: rgba(160, 190, 255, 0.34);
+  border-color: var(--outline);
 }
 
 .button--outline:hover {
-  border-color: var(--sky);
-  background: rgba(160, 190, 255, 0.08);
+  border-color: var(--accent);
+  background: var(--control-hover);
 }
 
 .button--small {
@@ -443,9 +529,9 @@ main {
 
 .card {
   padding: 8px 24px;
-  border: var(--glass-border);
+  border: var(--card-border);
   border-radius: 18px;
-  background: var(--glass);
+  background: var(--card);
   text-align: left;
 }
 
@@ -460,10 +546,10 @@ main {
 .ask {
   min-height: 44px;
   padding: 0 18px;
-  border: var(--glass-border);
+  border: var(--card-border);
   border-radius: 999px;
-  background: rgba(160, 190, 255, 0.06);
-  color: var(--ice);
+  background: var(--control);
+  color: var(--text);
   font: inherit;
   font-size: 15px;
   cursor: pointer;
@@ -473,8 +559,8 @@ main {
 }
 
 .ask:hover {
-  border-color: var(--sky);
-  color: var(--white);
+  border-color: var(--accent);
+  color: var(--strong);
 }
 
 /* Three windows side by side, waiting; the one asked for comes to the front. */
@@ -488,9 +574,9 @@ main {
 .window {
   position: relative;
   margin-inline: -8px;
-  border: var(--glass-border);
+  border: var(--card-border);
   border-radius: 14px;
-  background: var(--navy);
+  background: var(--window);
   text-align: left;
   opacity: 0.62;
   transform: scale(0.9);
@@ -504,13 +590,13 @@ main {
   z-index: 1;
   opacity: 1;
   transform: scale(1.1);
-  border-color: var(--sky);
+  border-color: var(--accent);
 }
 
 .window__title {
   padding: 10px 16px;
   border-bottom: 1px solid var(--hairline);
-  color: var(--white);
+  color: var(--strong);
   font-size: 14px;
   font-weight: 600;
 }
@@ -529,8 +615,8 @@ main {
 }
 
 .window[data-open="true"] li[data-hit="true"] {
-  background: #1b3a86;
-  color: var(--white);
+  background: var(--window-hit);
+  color: var(--strong);
 }
 
 .level {
@@ -547,27 +633,27 @@ main {
 }
 
 .level__label {
-  color: var(--white);
+  color: var(--strong);
   font-weight: 600;
 }
 
 .level__track {
   height: 8px;
   border-radius: 999px;
-  background: rgba(160, 190, 255, 0.16);
+  background: var(--track);
   overflow: hidden;
 }
 
 .level__fill {
   display: block;
   height: 100%;
-  background: var(--sky);
+  background: var(--accent);
   transform-origin: 0 50%;
   transition: transform 700ms ease;
 }
 
 .level__value {
-  color: var(--white);
+  color: var(--strong);
   font:
     400 24px/1 "Gidolinya",
     sans-serif;
@@ -578,7 +664,7 @@ main {
   justify-self: end;
   width: 20px;
   height: 20px;
-  fill: var(--white);
+  fill: var(--strong);
 }
 
 .note {
@@ -610,12 +696,12 @@ main {
 }
 
 .note__label {
-  color: var(--haze);
+  color: var(--quiet);
   font-size: 15px;
 }
 
 .note__value {
-  color: var(--white);
+  color: var(--strong);
 }
 
 .get {
@@ -643,7 +729,7 @@ main {
   content: counter(step);
   display: block;
   margin-bottom: 8px;
-  color: var(--sky);
+  color: var(--accent);
   font:
     400 44px/1 "Gidolinya",
     sans-serif;
@@ -656,9 +742,9 @@ main {
 
 kbd {
   padding: 2px 8px;
-  border: var(--glass-border);
+  border: var(--card-border);
   border-radius: 8px;
-  color: var(--white);
+  color: var(--strong);
   font: inherit;
   font-size: 0.9em;
   white-space: nowrap;
@@ -666,7 +752,7 @@ kbd {
 
 .fine {
   margin-top: 16px;
-  color: var(--haze);
+  color: var(--quiet);
   font-size: 15px;
 }
 
@@ -712,12 +798,12 @@ kbd {
 }
 
 .skill:hover {
-  background: rgba(160, 190, 255, 0.08);
+  background: var(--control-hover);
 }
 
 .skill__say {
   display: block;
-  color: var(--white);
+  color: var(--strong);
   font:
     400 24px/30px "Gidolinya",
     sans-serif;
@@ -727,7 +813,7 @@ kbd {
 .skill__what {
   display: block;
   margin-top: 2px;
-  color: var(--haze);
+  color: var(--quiet);
   font-size: 16px;
 }
 
@@ -736,7 +822,7 @@ kbd {
 }
 
 .models dt {
-  color: var(--white);
+  color: var(--strong);
   font-weight: 600;
 }
 
@@ -754,6 +840,7 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: center;
+  padding-bottom: clamp(32px, 7svh, 64px);
   overflow: hidden;
 }
 
@@ -766,6 +853,7 @@ kbd {
 }
 
 .footer__links a {
+  color: var(--ice);
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -773,20 +861,23 @@ kbd {
 }
 
 .footer__links a:hover {
-  color: var(--white);
+  color: #ffffff;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 
-/* The line box is cut to the capitals, so Peb stands on the letters and they reach the edge. */
+/* The line box is cut to the capitals. The letters are white where Peb looks over them and
+   take on the blue light below. */
 .footer__word {
-  color: var(--white);
+  color: transparent;
   font:
-    400 min(56vw, 78svh) / 0.7 "Gidolinya",
+    400 min(40vw, 54svh) / 0.72 "Gidolinya",
     sans-serif;
-  letter-spacing: -0.03em;
-  text-indent: -0.03em;
-  -webkit-text-stroke: 0.022em currentColor;
+  letter-spacing: -0.075em;
+  text-indent: -0.075em;
+  padding-inline: 0.04em;
+  background: linear-gradient(#ffffff 42%, #a9c4ff 68%, rgb(91 140 255 / 0.45));
+  background-clip: text;
   user-select: none;
 }
 
@@ -837,6 +928,21 @@ kbd {
 
   .skills__group {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 440px) {
+  .top__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .top .button--small {
+    width: 44px;
+    padding: 0;
   }
 }
 
