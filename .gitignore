@@ -66,3 +66,6 @@ yarn.lock
 # Local model files (large, downloaded by each developer; see models/README.md)
 models/*
 !models/README.md
+
+# Private roadmap draft (kept local, not published)
+ROADMAP.md
