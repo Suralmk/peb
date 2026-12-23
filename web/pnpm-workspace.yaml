@@ -1,0 +1,5 @@
+# Its own workspace root, so installing the site never installs the desktop app.
+packages:
+  - "."
+minimumReleaseAgeExclude:
+  - vite@8.4.2
