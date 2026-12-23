@@ -1,8 +1,12 @@
 import { deepgram } from "../providers/stt/deepgram";
-import { openDeepgramLive, type ConnectSocket } from "../providers/stt/deepgram-live";
+import type { ConnectSocket } from "../providers/live-socket";
+import { openDeepgramLive } from "../providers/stt/deepgram-live";
+import { hasabTranscribe, openHasabLive } from "../providers/stt/hasab";
+import type { LiveSession, OnWords } from "../providers/stt/live";
 import type { SttError, SttProvider } from "../providers/stt/types";
 import { createWhisperLocal } from "../providers/stt/whisper-local";
 import { fail, ok, type Result } from "../shared/result";
+import type { HasabLanguage } from "../shared/hasab";
 import type { EarsProvider, KeyProvider } from "../shared/settings";
 import { SAMPLE_RATE } from "../shared/voice";
 import { encodeWav } from "./wav";
@@ -11,9 +15,11 @@ export const EARS_MESSAGES = {
   unreachable: "I couldn't reach Whisper. Try again in a moment.",
   slow: "Whisper took too long. Try a shorter sentence.",
   failed: "I couldn't make out the words. Try again.",
-  cloudNotReady: "Those ears aren't ready yet. Choose Whisper or Deepgram in Settings for now.",
+  cloudNotReady:
+    "Those ears aren't ready yet. Choose Whisper, Deepgram or Hasab in Settings for now.",
   noKey: (name: string) => `I need your ${name} key first. You can add it in Settings.`,
   auth: (name: string) => `Your ${name} key didn't work. You can change it in Settings.`,
+  credit: (name: string) => `Your ${name} account is out of credit, so I can't hear you right now.`,
   busy: (name: string) => `${name} is busy right now. Try again in a moment.`,
   unreachableCloud: (name: string) =>
     `I couldn't reach ${name}. Check your connection and try again.`,
@@ -21,6 +27,8 @@ export const EARS_MESSAGES = {
 } as const;
 
 const EARS_TIMEOUT_MS = 20_000;
+// Problems that sending the sentence again can't fix: say so at once.
+const FINAL_ERRORS: readonly SttError[] = ["auth", "credit", "busy"];
 
 const localMessage = (error: SttError): string =>
   error === "unreachable"
@@ -33,6 +41,8 @@ function cloudMessage(error: SttError, name: string): string {
   switch (error) {
     case "auth":
       return EARS_MESSAGES.auth(name);
+    case "credit":
+      return EARS_MESSAGES.credit(name);
     case "busy":
       return EARS_MESSAGES.busy(name);
     case "unreachable":
@@ -66,26 +76,47 @@ export function createEars(o: {
   // Loopback requests (local Whisper) and internet requests (cloud ears, through the system proxy).
   localFetch: typeof fetch;
   cloudFetch: typeof fetch;
-  // Opens a WebSocket for live ears (Deepgram). Without it, the whole sentence is sent at the end.
+  hasabLanguage?: () => HasabLanguage;
+  // Opens a WebSocket for live ears. Without it, the whole sentence is sent at the end.
   connect?: ConnectSocket;
 }): {
   transcribe: (samples: Int16Array) => Promise<Result<string>>;
-  live: () => LiveEars | undefined;
+  live: (onWords?: OnWords) => LiveEars | undefined;
 } {
+  const language = (): HasabLanguage => o.hasabLanguage?.() ?? "eng";
+  const openLive = (
+    provider: EarsProvider,
+    onWords: OnWords | undefined,
+  ): { session: LiveSession; name: string } | undefined => {
+    const connect = o.connect;
+    if ((provider !== "deepgram" && provider !== "hasab") || connect === undefined)
+      return undefined;
+    const key = o.keyFor(provider);
+    if (key === undefined || key === "") return undefined;
+    const shared = { key, connect, ...(onWords === undefined ? {} : { onWords }) };
+    return provider === "deepgram"
+      ? { session: openDeepgramLive(shared), name: "Deepgram" }
+      : {
+          session: openHasabLive({ ...shared, language: language(), fetch: o.cloudFetch }),
+          name: "Hasab",
+        };
+  };
   return {
     // Live ears for one sentence, when the chosen ears have them and a key is saved.
-    live: () => {
-      if (o.provider() !== "deepgram" || o.connect === undefined) return undefined;
-      const key = o.keyFor("deepgram");
-      if (key === undefined || key === "") return undefined;
-      const session = openDeepgramLive({ key, connect: o.connect });
+    live: (onWords) => {
+      const live = openLive(o.provider(), onWords);
+      if (live === undefined) return undefined;
+      const { session, name } = live;
       return {
         push: session.push,
         cancel: session.cancel,
-        // The words, or undefined: then the whole recording goes the ordinary way.
+        // The words, a problem worth telling, or undefined: then the whole recording is sent.
         finish: async () => {
           const reply = await session.finish();
-          return reply.kind === "text" ? ok(reply.text) : undefined;
+          if (reply.kind === "text") return ok(reply.text);
+          return FINAL_ERRORS.includes(reply.error)
+            ? fail(cloudMessage(reply.error, name))
+            : undefined;
         },
       };
     },
@@ -103,6 +134,21 @@ export function createEars(o: {
           signal,
         });
         return reply.kind === "text" ? ok(reply.text) : fail(localMessage(reply.error));
+      }
+
+      if (chosen === "hasab") {
+        const key = o.keyFor("hasab");
+        if (key === undefined || key === "") return fail(EARS_MESSAGES.noKey("Hasab"));
+        if (o.connect === undefined) return fail(EARS_MESSAGES.failed);
+        const reply = await hasabTranscribe({
+          samples,
+          key,
+          language: language(),
+          fetch: o.cloudFetch,
+          connect: o.connect,
+          finishMs: EARS_TIMEOUT_MS,
+        });
+        return reply.kind === "text" ? ok(reply.text) : fail(cloudMessage(reply.error, "Hasab"));
       }
 
       const cloud = CLOUD_EARS[chosen];

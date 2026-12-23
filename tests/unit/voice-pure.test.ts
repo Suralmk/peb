@@ -72,14 +72,14 @@ describe("createSpeechEnd", () => {
   const QUIET = 0.002;
   const VOICE = 0.1;
 
-  it("ends the sentence after 800 ms of quiet following speech", () => {
+  it("ends the sentence after 1.5 s of quiet following speech", () => {
     const d = createSpeechEnd();
     feed(d, QUIET, 300);
     expect(feed(d, VOICE, 900)).not.toContain("end");
-    const after = feed(d, QUIET, 900);
+    const after = feed(d, QUIET, 1600);
     const endAt = after.indexOf("end");
-    expect(endAt).toBeGreaterThanOrEqual(Math.floor(800 / FRAME_MS) - 1);
-    expect(endAt).toBeLessThanOrEqual(Math.ceil(800 / FRAME_MS));
+    expect(endAt).toBeGreaterThanOrEqual(Math.floor(1500 / FRAME_MS) - 1);
+    expect(endAt).toBeLessThanOrEqual(Math.ceil(1500 / FRAME_MS));
   });
 
   it("keeps listening through short pauses between words", () => {
@@ -118,7 +118,33 @@ describe("createSpeechEnd", () => {
   it("hears speech that starts at once, before the room was measured", () => {
     const d = createSpeechEnd();
     feed(d, VOICE, 1200);
-    expect(feed(d, QUIET, 1200)).toContain("end");
+    expect(feed(d, QUIET, 1600)).toContain("end");
+  });
+
+  // Measured on a real quiet microphone (2026-12-23): room up to 0.008, voice up to 0.07.
+  it("keeps listening to a soft voice that started at once, with softer words after", () => {
+    const d = createSpeechEnd();
+    feed(d, 0.06, 600);
+    feed(d, 0.004, 200);
+    expect(feed(d, 0.03, 3000)).not.toContain("end");
+    expect(feed(d, 0.004, 2000)).toContain("end");
+  });
+
+  it("keeps listening through a pause for thought", () => {
+    const d = createSpeechEnd();
+    feed(d, QUIET, 300);
+    feed(d, VOICE, 600);
+    expect(feed(d, QUIET, 1300)).not.toContain("end");
+    expect(feed(d, VOICE, 600)).not.toContain("end");
+  });
+
+  it("a click in the quiet after a sentence doesn't keep it open", () => {
+    const d = createSpeechEnd();
+    feed(d, QUIET, 300);
+    feed(d, VOICE, 600);
+    feed(d, QUIET, 1200);
+    d.push(0.5);
+    expect(feed(d, QUIET, 400)).toContain("end");
   });
 
   it("works in a noisy room: speech must stand out from the noise", () => {
@@ -126,7 +152,7 @@ describe("createSpeechEnd", () => {
     feed(d, 0.02, 300);
     expect(feed(d, 0.025, 3000)).not.toContain("end");
     feed(d, 0.2, 600);
-    expect(feed(d, 0.02, 1200)).toContain("end");
+    expect(feed(d, 0.02, 1600)).toContain("end");
   });
 });
 

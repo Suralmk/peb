@@ -27,6 +27,7 @@ export type OrbWindow = {
   capture: (command: CaptureCommand) => void;
   setDoneSound: (sound: Settings["doneSound"]) => void;
   speak: (id: number, audio: Uint8Array) => void;
+  speakPiece: (piece: { id: number; sampleRate: number; audio: Uint8Array; last: boolean }) => void;
   stopSpeaking: () => void;
 };
 
@@ -189,6 +190,9 @@ export function createOrbWindow(o: {
     speak: (id, audio) => {
       // A plain ArrayBuffer copy: structured clone sends it whole to the page.
       send(IPC.orbSpeak, { id, audio: audio.slice().buffer });
+    },
+    speakPiece: ({ id, sampleRate, audio, last }) => {
+      send(IPC.orbSpeakPiece, { id, sampleRate, audio: audio.slice().buffer, last });
     },
     stopSpeaking: () => {
       send(IPC.orbSpeakStop, null);

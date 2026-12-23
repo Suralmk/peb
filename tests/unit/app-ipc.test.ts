@@ -24,6 +24,7 @@ function setup(over: Partial<AppHandlerDeps> = {}) {
     sounds: [] as string[],
     whisperDownloads: 0,
     conversationCleared: 0,
+    voiceToggles: 0,
   };
   const deps: AppHandlerDeps = {
     settings: createJsonStore(join(dir, "settings.json"), DEFAULT_SETTINGS, validateSettings),
@@ -58,6 +59,10 @@ function setup(over: Partial<AppHandlerDeps> = {}) {
     clearConversation: () => {
       calls.conversationCleared += 1;
     },
+    toggleVoice: () => {
+      calls.voiceToggles += 1;
+    },
+    voiceView: () => ({ state: "listening", pill: { mode: "words", text: "open down" } }),
     voiceFiles: () => ({ kind: "ready" }),
     downloadVoice: () => Promise.resolve({ ok: true, value: true }),
     assistantAsk: (text) => {
@@ -252,5 +257,17 @@ describe("typed requests", () => {
 
   it("lists recent activity", () => {
     expect(setup().handlers.activity()).toHaveLength(1);
+  });
+});
+
+describe("the microphone button on Home", () => {
+  it("toggles listening once per press and reports what to show", () => {
+    const { handlers, calls } = setup();
+    handlers.voiceToggle();
+    expect(calls.voiceToggles).toBe(1);
+    expect(handlers.voiceView()).toEqual({
+      state: "listening",
+      pill: { mode: "words", text: "open down" },
+    });
   });
 });

@@ -11,6 +11,11 @@ export function cleanReply(raw: string): string {
     .trim();
   if (plain.length <= MAX_REPLY_CHARS) return plain;
   const cut = plain.slice(0, MAX_REPLY_CHARS);
-  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
+  const end = Math.max(
+    cut.lastIndexOf(". "),
+    cut.lastIndexOf("! "),
+    cut.lastIndexOf("? "),
+    cut.lastIndexOf("። "),
+  );
   return end > 40 ? cut.slice(0, end + 1) : `${cut.slice(0, MAX_REPLY_CHARS - 1).trimEnd()}…`;
 }

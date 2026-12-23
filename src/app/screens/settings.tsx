@@ -10,6 +10,7 @@ import {
   DoneSoundRow,
   EarsRow,
   GlowRow,
+  HasabRows,
   IdleRow,
   KeyRows,
   PositionRow,
@@ -42,6 +43,7 @@ export function Settings() {
         <KeyRows />
         <EarsRow />
         <VoiceRow />
+        <HasabRows />
       </GlassCard>
       <p className="screen__note">{disclosure(settings.brain, settings.ears, settings.voice)}</p>
 
@@ -50,7 +52,14 @@ export function Settings() {
         <WakeWordRow />
         <SensitivityRow />
         <DoneSoundRow />
-        <SettingsRow title="Keep listening" description="After I answer, I listen for more">
+        <SettingsRow
+          title="Keep listening"
+          description={
+            settings.ears === "hasab"
+              ? "After I answer, I listen for more. Hasab charges at least a minute each time"
+              : "After I answer, I listen for more"
+          }
+        >
           <div className="control-end">
             <Switch
               label="Keep listening"

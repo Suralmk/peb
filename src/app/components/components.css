@@ -45,6 +45,13 @@
   width: 100%;
 }
 
+/* The blur puts each card on a layer of its own, so an open list would end up behind the next
+   card. The card that holds it comes forward while it is open. */
+.glass-card:has(.select__list) {
+  position: relative;
+  z-index: 10;
+}
+
 /* Glass inside a card sits on the card's glass once; never deeper. */
 .glass-card .input,
 .glass-card .select__trigger,

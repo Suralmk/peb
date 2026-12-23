@@ -9,8 +9,8 @@ import {
 } from "../../src/main/voice";
 import { fail, ok, type Result } from "../../src/shared/result";
 import type { OrbState } from "../../src/shared/orb";
-import type { Pill } from "../../src/shared/voice";
-import type { Answer } from "../../src/shared/answer";
+import { isPill, type Pill } from "../../src/shared/voice";
+import { MAX_ANSWER_CHARS, type Answer } from "../../src/shared/answer";
 import { DEFAULT_SETTINGS, validateSettings } from "../../src/shared/settings";
 
 function harness(o: {
@@ -416,5 +416,111 @@ describe("isGoodbye", () => {
   it("is not fooled by real requests", () => {
     for (const words of ["no music please", "thanks, now open Spotify", "stop the music"])
       expect(isGoodbye(words)).toBe(false);
+  });
+});
+
+describe("live words in the pill", () => {
+  it("shows the words while they are said, and none after the sentence is settled", async () => {
+    const pills: (Pill | undefined)[] = [];
+    let onWords: (words: string) => void = () => undefined;
+    const voice = createVoice({
+      setOrb: () => undefined,
+      showPill: (p) => pills.push(p),
+      startCapture: () => undefined,
+      stopCapture: () => undefined,
+      transcribe: () => Promise.resolve(ok("unused")),
+      live: (show) => {
+        onWords = show;
+        return {
+          push: () => undefined,
+          finish: () => Promise.resolve(ok("open downloads")),
+          cancel: () => undefined,
+        };
+      },
+      ask: () => Promise.resolve({ ok: true, message: "I opened Downloads." }),
+    });
+    voice.toggle();
+    onWords("open");
+    onWords("open down");
+    expect(pills.slice(1)).toEqual([
+      { mode: "words", text: "open" },
+      { mode: "words", text: "open down" },
+    ]);
+    await voice.audio(AUDIO);
+    const settled = pills.length;
+    onWords("late");
+    expect(pills).toHaveLength(settled);
+  });
+});
+
+describe("pill text", () => {
+  it("carries the longest answer whole", () => {
+    expect(isPill({ mode: "message", text: "a".repeat(MAX_ANSWER_CHARS) })).toBe(true);
+  });
+});
+
+describe("an answer in the pill", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function answered() {
+    const pills: (Pill | undefined)[] = [];
+    let finishSpeaking: () => void = () => undefined;
+    const speech = new Promise<void>((resolve) => {
+      finishSpeaking = resolve;
+    });
+    const voice = createVoice({
+      setOrb: () => undefined,
+      showPill: (p) => pills.push(p),
+      startCapture: () => undefined,
+      stopCapture: () => undefined,
+      transcribe: () => Promise.resolve(ok("hello")),
+      ask: () => Promise.resolve({ ok: true, message: "Hi there.", reply: true }),
+      followUp: { enabled: () => false, speechDone: () => speech },
+    });
+    return {
+      voice,
+      pills,
+      finishSpeaking: () => {
+        finishSpeaking();
+      },
+    };
+  }
+
+  it("stays until Peb has finished saying it", async () => {
+    const h = answered();
+    h.voice.toggle();
+    await h.voice.audio(AUDIO);
+    await vi.advanceTimersByTimeAsync(MESSAGE_MS * 5);
+    expect(h.pills.at(-1)).toEqual({ mode: "message", text: "Hi there." });
+    h.finishSpeaking();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.pills.at(-1)).toBeUndefined();
+  });
+
+  it("stays long enough to read when the voice ends first", async () => {
+    const h = answered();
+    h.finishSpeaking();
+    h.voice.toggle();
+    await h.voice.audio(AUDIO);
+    await vi.advanceTimersByTimeAsync(MESSAGE_MS - 1);
+    expect(h.pills.at(-1)).toEqual({ mode: "message", text: "Hi there." });
+    await vi.advanceTimersByTimeAsync(1);
+    expect(h.pills.at(-1)).toBeUndefined();
+  });
+
+  it("an old answer's end never hides the next request", async () => {
+    const h = answered();
+    h.voice.toggle();
+    await h.voice.audio(AUDIO);
+    await vi.advanceTimersByTimeAsync(MESSAGE_MS);
+    h.voice.toggle();
+    h.finishSpeaking();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.pills.at(-1)).toEqual({ mode: "listening", text: VOICE_MESSAGES.listening });
   });
 });

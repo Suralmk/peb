@@ -54,8 +54,8 @@
   --column-max: 640px;
 
   /* Type */
-  --font-heading: "Gidolinya", serif;
-  --font-body: "Cabin", system-ui, sans-serif;
+  --font-heading: "Shiromeda Serif", "Gidolinya", serif;
+  --font-body: "Shiromeda Serif", "Cabin", system-ui, sans-serif;
   --font-mono: "Cascadia Mono", Consolas, monospace;
   --heading-stroke: 0.022em;
 

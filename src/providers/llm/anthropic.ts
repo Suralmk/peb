@@ -9,6 +9,7 @@ export const anthropic: LlmProvider = async ({
   text,
   history = [],
   context,
+  languageRule,
   tools,
   key,
   fetch,
@@ -25,7 +26,7 @@ export const anthropic: LlmProvider = async ({
     {
       model: ANTHROPIC_MODEL,
       max_tokens: 4096,
-      system: systemPrompt(context),
+      system: systemPrompt(context, languageRule),
       messages: [
         ...history.map((turn) => ({ role: turn.role, content: turn.text })),
         { role: "user", content: text },

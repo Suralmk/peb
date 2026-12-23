@@ -1,33 +1,13 @@
 import { isRecord } from "../../shared/validate";
+import { SOCKET_OPEN, type ConnectSocket, type LiveSocket } from "../live-socket";
 import { DEEPGRAM_MODEL } from "./deepgram";
+import { toBytes, type LiveSession, type OnWords } from "./live";
 import type { SttReply } from "./types";
 
 export const DEEPGRAM_LIVE_URL = "wss://api.deepgram.com/v1/listen";
 // After the sentence ends, how long to wait for Deepgram's last words before giving up (the
 // recorded sentence is then sent the ordinary way).
 export const LIVE_FINISH_MS = 4000;
-
-// The parts of a WebSocket Peb uses, so tests can stand in for the network.
-export type LiveSocket = {
-  binaryType: string;
-  readyState: number;
-  send: (data: ArrayBufferLike | ArrayBufferView | string) => void;
-  close: () => void;
-  onopen: (() => void) | null;
-  onmessage: ((event: { data: unknown }) => void) | null;
-  onerror: (() => void) | null;
-  onclose: (() => void) | null;
-};
-export type ConnectSocket = (url: string, protocols: string[]) => LiveSocket;
-
-export type LiveSession = {
-  push: (samples: Int16Array) => void;
-  // The words, or an error (the caller then sends the whole recording instead).
-  finish: () => Promise<SttReply>;
-  cancel: () => void;
-};
-
-const OPEN = 1;
 
 // Deepgram's live API: the sentence goes up in pieces while it is said, so the words are ready
 // as soon as it ends. Opened when listening starts, which also gets the slow connection setup
@@ -36,6 +16,7 @@ const OPEN = 1;
 export function openDeepgramLive(o: {
   key: string;
   connect: ConnectSocket;
+  onWords?: OnWords;
   timers?: { set: typeof setTimeout; clear: typeof clearTimeout };
   finishMs?: number;
 }): LiveSession {
@@ -47,6 +28,8 @@ export function openDeepgramLive(o: {
     sample_rate: "16000",
     channels: "1",
     smart_format: "true",
+    // Guesses while the words are still being said, for the pill. Only final words are used.
+    interim_results: "true",
   });
   const finals: string[] = [];
   const queue: Uint8Array[] = [];
@@ -95,13 +78,18 @@ export function openDeepgramLive(o: {
       end({ kind: "error", error: "failed" });
       return;
     }
-    if (message["type"] !== "Results" || message["is_final"] !== true) return;
+    if (message["type"] !== "Results") return;
     const channel = isRecord(message["channel"]) ? message["channel"] : {};
     const alternatives = Array.isArray(channel["alternatives"]) ? channel["alternatives"] : [];
     const first: unknown = alternatives[0];
     const text = isRecord(first) ? first["transcript"] : undefined;
-    if (typeof text === "string" && text.trim() !== "") finals.push(text.trim());
-    if (finishing && message["from_finalize"] === true) end(words());
+    const heard = typeof text === "string" ? text.trim() : "";
+    const final = message["is_final"] === true;
+    if (heard !== "") {
+      if (final) finals.push(heard);
+      o.onWords?.((final ? finals : [...finals, heard]).join(" "));
+    }
+    if (final && finishing && message["from_finalize"] === true) end(words());
   };
   socket.onerror = () => {
     failed = true;
@@ -115,7 +103,7 @@ export function openDeepgramLive(o: {
 
   const closeQuietly = (): void => {
     try {
-      if (socket.readyState === OPEN) socket.send(JSON.stringify({ type: "CloseStream" }));
+      if (socket.readyState === SOCKET_OPEN) socket.send(JSON.stringify({ type: "CloseStream" }));
       socket.close();
     } catch {
       // Already closing.
@@ -125,8 +113,8 @@ export function openDeepgramLive(o: {
   return {
     push: (samples) => {
       if (finishing || failed || closed) return;
-      const bytes = new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength).slice();
-      if (socket.readyState === OPEN) socket.send(bytes);
+      const bytes = toBytes(samples);
+      if (socket.readyState === SOCKET_OPEN) socket.send(bytes);
       else queue.push(bytes);
     },
     finish: () => {
@@ -141,7 +129,7 @@ export function openDeepgramLive(o: {
           resolve(r);
         };
       });
-      if (socket.readyState === OPEN) sendFinalize();
+      if (socket.readyState === SOCKET_OPEN) sendFinalize();
       return reply.finally(closeQuietly);
     },
     cancel: () => {

@@ -1,6 +1,6 @@
 // The ears' contract: given one spoken sentence as a WAV file, return its words.
 
-export type SttError = "auth" | "busy" | "unreachable" | "slow" | "failed";
+export type SttError = "auth" | "credit" | "busy" | "unreachable" | "slow" | "failed";
 
 export type SttReply = { kind: "text"; text: string } | { kind: "error"; error: SttError };
 

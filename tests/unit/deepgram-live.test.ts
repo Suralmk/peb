@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { openDeepgramLive, type LiveSocket } from "../../src/providers/stt/deepgram-live";
+import type { LiveSocket } from "../../src/providers/live-socket";
+import { openDeepgramLive } from "../../src/providers/stt/deepgram-live";
 
 const KEY = "dg-secret-0123456789";
 
@@ -84,6 +85,30 @@ describe("openDeepgramLive", () => {
     expect(await reply).toEqual({ kind: "text", text: "Open my downloads folder." });
     expect(f.sent).toContain(JSON.stringify({ type: "CloseStream" }));
     expect(f.sent.at(-1)).toBe("close()");
+  });
+
+  it("shows the words while they are said, and uses only the final ones", async () => {
+    const f = fakeSocket();
+    const seen: string[] = [];
+    let url = "";
+    const live = openDeepgramLive({
+      key: KEY,
+      connect: (u) => {
+        url = u;
+        return f.socket;
+      },
+      onWords: (words) => seen.push(words),
+    });
+    expect(url).toContain("interim_results=true");
+    f.open();
+    f.results("Open", { is_final: false });
+    f.results("Open my dog", { is_final: false });
+    f.results("Open my");
+    f.results("downloads", { is_final: false });
+    expect(seen).toEqual(["Open", "Open my dog", "Open my", "Open my downloads"]);
+    const reply = live.finish();
+    f.results("downloads.", { from_finalize: true });
+    expect(await reply).toEqual({ kind: "text", text: "Open my downloads." });
   });
 
   it("finishing before the socket opened sends Finalize after the queued audio", async () => {

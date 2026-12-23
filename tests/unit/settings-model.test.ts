@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { applySettingsPatch, DEFAULT_SETTINGS, validateSettings } from "../../src/shared/settings";
+import {
+  applySettingsPatch,
+  DEFAULT_SETTINGS,
+  earsPatch,
+  validateSettings,
+} from "../../src/shared/settings";
 
 describe("validateSettings", () => {
   it("accepts the defaults", () => {
@@ -50,6 +55,24 @@ describe("applySettingsPatch", () => {
 
   it("rejects a patch that is not an object", () => {
     expect(applySettingsPatch(DEFAULT_SETTINGS, "orb").ok).toBe(false);
+  });
+});
+
+describe("Hasab settings", () => {
+  it("changes the language and keeps the speaker", () => {
+    const result = applySettingsPatch(DEFAULT_SETTINGS, { hasab: { language: "amh" } });
+    expect(result.ok && result.value.hasab).toEqual({ language: "amh", speaker: "Selam" });
+  });
+
+  it("refuses an unknown language or speaker", () => {
+    expect(applySettingsPatch(DEFAULT_SETTINGS, { hasab: { language: "xx" } }).ok).toBe(false);
+    expect(applySettingsPatch(DEFAULT_SETTINGS, { hasab: { speaker: "Bob" } }).ok).toBe(false);
+  });
+
+  it("choosing Hasab ears turns Keep listening off, once", () => {
+    expect(earsPatch("deepgram", "hasab")).toEqual({ ears: "hasab", followUp: false });
+    expect(earsPatch("hasab", "hasab")).toEqual({ ears: "hasab" });
+    expect(earsPatch("hasab", "deepgram")).toEqual({ ears: "deepgram" });
   });
 });
 

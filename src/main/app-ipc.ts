@@ -8,6 +8,7 @@ import { fail, type Result } from "../shared/result";
 import { applySettingsPatch, isKeyProvider, type OrbLook, type Settings } from "../shared/settings";
 import { failed, type SkillResult } from "../skills/skill";
 import { NOT_UNDERSTOOD } from "./assistant";
+import type { VoiceView } from "../shared/voice";
 import type { WhisperFiles } from "../shared/whisper-files";
 import type { JsonStore } from "./store/json-store";
 import type { KeyStore } from "./store/key-store";
@@ -46,6 +47,9 @@ export type AppHandlerDeps = {
   // Piper's files (local voice), the same way.
   voiceFiles: () => WhisperFiles;
   downloadVoice: () => Promise<Result<true>>;
+  // The microphone button on Home, and what to show while Peb listens.
+  toggleVoice: () => void;
+  voiceView: () => VoiceView;
 };
 
 // What the main window may ask for. Every argument arrives as `unknown` from the window and is
@@ -150,6 +154,12 @@ export function createAppHandlers(d: AppHandlerDeps) {
       void d.downloadVoice();
       return { ok: true, value: true };
     },
+
+    voiceToggle: (): void => {
+      d.toggleVoice();
+    },
+
+    voiceView: (): VoiceView => d.voiceView(),
   };
 }
 

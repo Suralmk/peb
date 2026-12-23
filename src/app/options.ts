@@ -1,4 +1,5 @@
 import type { Choice } from "./choice";
+import { HASAB_SPEAKERS, type HasabLanguage, type HasabSpeaker } from "../shared/hasab";
 import type { Editor } from "../shared/memory";
 import { BRAIN_PROVIDER_NAMES } from "../shared/settings";
 import type {
@@ -20,6 +21,7 @@ export const PROVIDER_NAMES: Record<BrainProvider | EarsProvider | KeyProvider, 
   deepgram: "Deepgram",
   elevenlabs: "ElevenLabs",
   minimax: "MiniMax",
+  hasab: "Hasab",
 };
 
 export const BRAIN_OPTIONS: Choice<BrainProvider>[] = [
@@ -33,6 +35,7 @@ export const EARS_OPTIONS: Choice<EarsProvider>[] = [
   { value: "whisper-local", label: "Whisper (on this computer)" },
   { value: "openai", label: "OpenAI" },
   { value: "deepgram", label: "Deepgram" },
+  { value: "hasab", label: "Hasab" },
 ];
 
 export const DONE_SOUND_OPTIONS: Choice<Settings["doneSound"]>[] = [
@@ -83,5 +86,18 @@ export const VOICE_OPTIONS: Choice<VoiceProvider>[] = [
   { value: "deepgram", label: "Deepgram" },
   { value: "elevenlabs", label: "ElevenLabs" },
   { value: "minimax", label: "MiniMax" },
+  { value: "hasab", label: "Hasab" },
   { value: "piper-local", label: "Piper (on this computer)" },
 ];
+
+export const HASAB_LANGUAGE_OPTIONS: Choice<HasabLanguage>[] = [
+  { value: "amh", label: "Amharic" },
+  { value: "eng", label: "English" },
+  { value: "orm", label: "Afaan Oromo" },
+  { value: "tir", label: "Tigrinya" },
+];
+
+export const HASAB_SPEAKER_OPTIONS: Choice<HasabSpeaker>[] = HASAB_SPEAKERS.map((name) => ({
+  value: name,
+  label: name,
+}));

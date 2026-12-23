@@ -7,7 +7,14 @@ import type { Memory, NamedFolder } from "./memory";
 import type { OrbState } from "./orb";
 import type { Result } from "./result";
 import type { KeyProvider, OrbLook, Settings } from "./settings";
-import type { CaptureCommand, CaptureProblem, Pill, SpeechLine } from "./voice";
+import type {
+  CaptureCommand,
+  CaptureProblem,
+  Pill,
+  SpeechLine,
+  SpeechPiece,
+  VoiceView,
+} from "./voice";
 
 // What each window can reach through its preload, as `window.peb`.
 export type OrbBridge = {
@@ -29,6 +36,8 @@ export type OrbBridge = {
     audioChunk: (samples: ArrayBuffer) => void;
     // Spoken answers: play a line, stop playing, and say when a line has finished.
     onSpeak: (callback: (line: SpeechLine) => void) => void;
+    // A streamed line, piece by piece.
+    onSpeakPiece: (callback: (piece: SpeechPiece) => void) => void;
     onSpeakStop: (callback: () => void) => void;
     spoken: (id: number) => void;
     problem: (problem: CaptureProblem) => void;
@@ -60,6 +69,14 @@ export type AppBridge = {
   downloadWhisper: () => Promise<Result<true>>;
   voiceFiles: () => Promise<WhisperFiles>;
   downloadVoice: () => Promise<Result<true>>;
+  // The microphone button on Home: the same as the shortcut (start listening, or stop early).
+  voiceToggle: () => Promise<void>;
+  voiceView: () => Promise<VoiceView>;
+};
+
+// What the main process tells the main window on its own. Returns a function that stops it.
+export type AppEvents = {
+  onVoice: (callback: (view: VoiceView) => void) => () => void;
 };
 
 export const APP_BRIDGE_METHODS = [
@@ -84,6 +101,9 @@ export const APP_BRIDGE_METHODS = [
   "downloadWhisper",
   "voiceFiles",
   "downloadVoice",
+  "voiceToggle",
+  "voiceView",
 ] as const satisfies readonly (keyof AppBridge)[];
 
+export const APP_VOICE_EVENT = "app:voice-changed";
 export const appChannel = (method: keyof AppBridge): string => `app:${method}`;

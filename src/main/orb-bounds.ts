@@ -1,8 +1,9 @@
 import type { Rectangle } from "electron";
 import type { OrbPosition } from "../shared/settings";
 
-// Wide enough for the listening pill to grow to the 640 px column (phase 6).
-export const ORB_WINDOW_SIZE = { width: 680, height: 240 } as const;
+// Wide enough for the listening pill to grow to the 640 px column (phase 6), and tall enough for
+// the longest answer on several lines above the largest orb (v0.3.2).
+export const ORB_WINDOW_SIZE = { width: 680, height: 560 } as const;
 
 // For left and right, the orb's centre sits this far from the work area edge
 // (16 px margin plus room for the largest orb's ribbons).

@@ -13,6 +13,7 @@ import {
   BrainRow,
   DoneSoundRow,
   EarsRow,
+  HasabRows,
   GlowRow,
   IdleRow,
   KeyRows,
@@ -215,6 +216,7 @@ function BrainAndEars({ onNext, onBack }: { onNext: () => void; onBack: () => vo
         <BrainRow />
         <KeyRows />
         <EarsRow />
+        <HasabRows />
         <WakeWordRow />
         <DoneSoundRow />
       </GlassCard>

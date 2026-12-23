@@ -81,7 +81,7 @@ describe("createOrbWindowOptions", () => {
     expect(options.alwaysOnTop).toBe(true);
     expect(options.resizable).toBe(false);
     expect(options.width).toBe(680);
-    expect(options.height).toBe(240);
+    expect(options.height).toBe(560);
   });
 
   it("keeps the orb renderer away from Node", () => {

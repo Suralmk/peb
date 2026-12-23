@@ -33,18 +33,13 @@ peb.orb.onVisible((visible) => {
   orb.dataset["visible"] = String(visible);
 });
 
-// The pill grows with the text up to the column limit, then drops words from the start.
-const MAX_CHARS = 64;
-const fit = (text: string): string =>
-  text.length <= MAX_CHARS ? text : `…${text.slice(text.length - MAX_CHARS + 1)}`;
-
 peb.orb.onPill((next) => {
   if (next === null) {
     pill.dataset["shown"] = "false";
     return;
   }
   pill.dataset["mode"] = next.mode;
-  pillText.textContent = fit(next.text);
+  pillText.textContent = next.text;
   pill.dataset["shown"] = "true";
 });
 
@@ -81,6 +76,9 @@ const speech = createSpeechPlayer({
 });
 peb.orb.onSpeak((line) => {
   void speech.play(line.id, line.audio);
+});
+peb.orb.onSpeakPiece((piece) => {
+  speech.playPiece(piece);
 });
 peb.orb.onSpeakStop(speech.stop);
 
