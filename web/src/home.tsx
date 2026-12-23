@@ -53,7 +53,8 @@ function Home() {
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries.find((e) => e.isIntersecting);
-        if (entry) setActive(entry.target.id);
+        // None in the middle: the footer, where Peb just stands.
+        setActive(entry?.target.id ?? "footer");
       },
       { rootMargin: "-45% 0px -54% 0px" },
     );

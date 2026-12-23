@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from "react";
 import { LINKS } from "./links";
+import { ThemeButton } from "./theme-button";
 
 export function GitHubIcon() {
   return (
@@ -43,8 +44,9 @@ export function TopBar({ page }: { page: "home" | "features" | "other" }) {
         </a>
         <a className="button button--outline button--small" href={LINKS.repo}>
           <GitHubIcon />
-          GitHub
+          <span className="top__label">GitHub</span>
         </a>
+        <ThemeButton />
       </nav>
     </header>
   );
@@ -58,7 +60,7 @@ export function DownloadButton() {
   );
 }
 
-// The links, then the name, as big as the window allows. Peb stands on it (dock.tsx).
+// The links, then the name, as big as the window allows. Peb looks out from behind it (dock.tsx).
 export function Footer({ ground }: { ground: RefObject<HTMLElement | null> }) {
   return (
     <footer className="footer">

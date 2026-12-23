@@ -4,12 +4,16 @@ import type { PebView } from "./use-peb";
 const CANVAS = 115;
 const RESTING = 1.1;
 const LARGEST = 2.2;
+// How far Peb sinks behind the letters, in canvas px: they cover the core up to below its eyes.
+const SINK = 42;
+
+const mix = (from: number, to: number, by: number) => from + (to - from) * by;
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 // The one Peb on the page. It lives where it lives on the desktop: bottom center, with its words
 // above it. It starts large under the headline, settles to its everyday size as the page
-// scrolls, and at the end stands on the big PEB as if it were the taskbar.
+// scrolls, and at the end looks out from behind the big PEB.
 export function Dock({
   view,
   hero,
@@ -37,13 +41,23 @@ export function Dock({
         const left = clamp(1 - window.scrollY / (height * 0.7), 0, 1);
         scale = RESTING + (large - RESTING) * left;
       }
-      const lift = ground.current
-        ? Math.max(0, height - ground.current.getBoundingClientRect().top)
-        : 0;
+      // The Night horizon Peb stands on in light mode: just above the orb.
+      let horizon = scale * CANVAS * 1.16;
+      let lift = 0;
+      const word = ground.current;
+      if (word !== null) {
+        const above = Math.max(0, height - word.getBoundingClientRect().top);
+        const arrived = clamp(above / 220, 0, 1);
+        scale = mix(scale, clamp((word.offsetWidth * 0.25) / 56, 1, 2.8), arrived);
+        lift = above - SINK * scale * arrived;
+        const footer = word.parentElement?.getBoundingClientRect().top ?? height;
+        horizon = Math.max(horizon, height - footer);
+      }
       const root = document.documentElement.style;
       root.setProperty("--dock-scale", scale.toFixed(4));
       root.setProperty("--dock-lift", `${lift.toFixed(1)}px`);
-      root.setProperty("--dock-fade", clamp(1 - lift / 220, 0, 1).toFixed(3));
+      root.setProperty("--horizon", `${horizon.toFixed(1)}px`);
+      root.setProperty("--dock-fade", clamp(1 - lift / 160, 0, 1).toFixed(3));
     };
     const queue = () => {
       if (frame === 0) frame = requestAnimationFrame(place);
