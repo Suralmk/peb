@@ -73,8 +73,9 @@ export function createVoice(o: {
   startCapture: () => void;
   stopCapture: () => void;
   transcribe: (samples: Int16Array) => Promise<Result<string>>;
-  // Live ears for one sentence (Deepgram), opened when listening starts; undefined without them.
-  live?: () => LiveEars | undefined;
+  // Live ears for one sentence, opened when listening starts; undefined without them. `onWords`
+  // gets the words so far while they are said.
+  live?: (onWords: (words: string) => void) => LiveEars | undefined;
   // Called when listening starts: stops Peb mid-sentence and warms up the brain's connection.
   onListen?: () => void;
   // Answers the words. It settles the orb itself (done, speaking or idle).
@@ -88,7 +89,10 @@ export function createVoice(o: {
 }) {
   let state: VoiceState = "idle";
   let live: LiveEars | undefined;
+  // Bumped when a sentence starts and when its words are settled, so late words never show.
+  let sentence = 0;
   const dropLive = (): void => {
+    sentence += 1;
     live?.cancel();
     live = undefined;
   };
@@ -100,19 +104,28 @@ export function createVoice(o: {
   let followUps = 0;
   let followingUp = false;
 
+  // Bumped with every change of the pill, so an old answer never hides what came after it.
+  let shown = 0;
   const pill = (next: Pill | undefined): void => {
+    shown += 1;
     if (hideTimer !== undefined) clearTimeout(hideTimer);
     hideTimer = undefined;
     o.showPill(next);
   };
 
-  // A message in the pill, read and then gone. The orb is left as it is.
-  const showMessage = (message: string): void => {
+  // A message in the pill, read (and said, when Peb is saying it) and then gone. The orb is left
+  // as it is.
+  const showMessage = (message: string, said?: Promise<void>): void => {
     state = "idle";
     pill({ mode: "message", text: message });
+    const mine = shown;
+    const hide = (): void => {
+      if (mine === shown) pill(undefined);
+    };
     hideTimer = setTimeout(() => {
       hideTimer = undefined;
-      o.showPill(undefined);
+      if (said === undefined) hide();
+      else void said.then(hide);
     }, readingMs(message));
   };
 
@@ -136,9 +149,12 @@ export function createVoice(o: {
     followingUp = followUp;
     o.onListen?.();
     dropLive();
-    live = o.live?.();
+    const mine = sentence;
     o.setOrb("listening");
     pill({ mode: "listening", text });
+    live = o.live?.((words) => {
+      if (mine === sentence && words !== "") pill({ mode: "words", text: words });
+    });
     o.startCapture();
   };
 
@@ -192,6 +208,7 @@ export function createVoice(o: {
           liveSession === undefined
             ? await o.transcribe(samples)
             : ((await liveSession.finish()) ?? (await o.transcribe(samples)));
+        sentence += 1;
         if (!words.ok) {
           finishWith(words.error);
           return;
@@ -208,13 +225,13 @@ export function createVoice(o: {
         pill({ mode: "words", text: words.value });
         const result = await o.ask(words.value);
         // A failure or Peb's own answer stays in the pill to be read; a task done hides it.
-        const shown = !result.ok || result.reply === true;
-        if (shown) showMessage(result.message);
+        const toRead = !result.ok || result.reply === true;
+        if (toRead) showMessage(result.message, o.followUp?.speechDone());
         else {
           state = "idle";
           pill(undefined);
         }
-        scheduleFollowUp(shown ? result.message : undefined);
+        scheduleFollowUp(toRead ? result.message : undefined);
       } catch (error) {
         console.error("Peb could not finish a spoken request", error);
         finishWith(VOICE_MESSAGES.failed);

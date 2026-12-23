@@ -1,5 +1,5 @@
 /*
-  The main window's skeleton (CLAUDE.md §7): Night background with one blue glow rising from the
+  The main window's skeleton (CLAUDE.md §7): Night background with one glow rising from the
   bottom edge, fixed to the window; top bar; one centred column; orb, headline, help line.
 */
 
@@ -17,21 +17,94 @@ body {
   display: none;
 }
 
-/* The one glow per screen: blue, from the bottom only, fixed while content scrolls over it. */
-body::before {
-  content: "";
+/*
+  The one glow per screen, from the bottom only, fixed while content scrolls over it. Since v0.3.2
+  (ADR 0011) it is alive: three pools in the orb's own colours (Peb Blue, Sky, Cyan) drift and
+  rise slowly at different speeds, so where they overlap the colours blend and never repeat. Only
+  transform and opacity move, which the GPU does alone. The strengths are measured: small text on
+  a card or on the bare glow keeps a contrast of 4.5 at the brightest moment.
+*/
+.glow {
   position: fixed;
   inset: 0;
   z-index: -1;
+  overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(
-      70% 34% at 50% 108%,
-      rgba(47, 107, 255, 0.95),
-      rgba(38, 96, 240, 0.45) 45%,
-      transparent 78%
-    ),
-    radial-gradient(110% 30% at 50% 112%, rgba(12, 44, 150, 0.75), transparent 80%);
+  background: radial-gradient(110% 30% at 50% 112%, rgba(12, 44, 150, 0.75), transparent 80%);
+}
+
+.glow__pool {
+  position: absolute;
+  bottom: -31vh;
+  left: 50%;
+  width: 110vw;
+  height: 58vh;
+  margin-left: -55vw;
+  transform-origin: 50% 100%;
+  animation: glow-drift 16s ease-in-out infinite alternate;
+}
+
+.glow__pool--blue {
+  --from: -7vw;
+  --to: 7vw;
+  background: radial-gradient(
+    closest-side,
+    rgba(47, 107, 255, 0.88),
+    rgba(38, 96, 240, 0.4) 52%,
+    transparent
+  );
+}
+
+.glow__pool--sky {
+  --from: 24vw;
+  --to: -10vw;
+  width: 80vw;
+  height: 52vh;
+  margin-left: -40vw;
+  bottom: -29vh;
+  background: radial-gradient(
+    closest-side,
+    rgba(91, 140, 255, 0.18),
+    rgba(91, 140, 255, 0.1) 55%,
+    transparent
+  );
+  animation-duration: 21s;
+}
+
+.glow__pool--cyan {
+  --from: -30vw;
+  --to: 14vw;
+  width: 70vw;
+  height: 48vh;
+  margin-left: -35vw;
+  bottom: -27vh;
+  background: radial-gradient(
+    closest-side,
+    rgba(34, 211, 238, 0.2),
+    rgba(34, 211, 238, 0.09) 55%,
+    transparent
+  );
+  animation-duration: 27s;
+}
+
+@keyframes glow-drift {
+  0% {
+    transform: translateX(var(--from)) scaleY(0.88);
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(var(--to)) scaleY(1);
+    opacity: 0.85;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow__pool {
+    animation: none;
+  }
 }
 
 #root {
@@ -348,10 +421,11 @@ button.suggestion:hover {
 }
 
 .ask__input {
-  padding-right: 60px;
+  padding-right: 104px;
 }
 
-.ask__send {
+.ask__send,
+.ask__mic {
   position: absolute;
   top: 50%;
   right: 6px;
@@ -367,7 +441,26 @@ button.suggestion:hover {
   cursor: pointer;
 }
 
-.ask__send svg {
+/* The microphone: an icon only, so the send button stays the one solid blue action. Listening
+   fills it like a selected tab. */
+.ask__mic {
+  right: 50px;
+  background: transparent;
+  color: var(--color-ice);
+}
+
+.ask__mic:hover:not(:disabled) {
+  background: rgba(160, 190, 255, 0.12);
+}
+
+.ask__mic[aria-pressed="true"] {
+  background: #152240;
+  box-shadow: inset 0 0 0 1px var(--color-sky);
+  color: var(--color-white);
+}
+
+.ask__send svg,
+.ask__mic svg {
   width: 16px;
   height: 16px;
   fill: none;
@@ -614,7 +707,8 @@ button.suggestion:hover {
 }
 
 .suggestion:disabled,
-.ask__send:disabled {
+.ask__send:disabled,
+.ask__mic:disabled {
   opacity: 0.6;
   cursor: default;
 }

@@ -1,11 +1,19 @@
+import { HASAB_LANGUAGES, HASAB_SPEAKERS, type HasabLanguage, type HasabSpeaker } from "./hasab";
 import { fail, ok, type Result } from "./result";
 import { SKILL_GROUP_IDS, type SkillGroupId } from "./skills-catalog";
 import { bool, intRange, isRecord, oneOf, shape, text, type Check } from "./validate";
 
 export const BRAIN_PROVIDERS = ["openai", "anthropic", "gemini", "ollama"] as const;
-export const EARS_PROVIDERS = ["whisper-local", "openai", "deepgram"] as const;
+export const EARS_PROVIDERS = ["whisper-local", "openai", "deepgram", "hasab"] as const;
 // Spoken answers (v0.2.0): off, a cloud voice with the user's key, or Piper on this computer.
-export const VOICE_PROVIDERS = ["off", "deepgram", "elevenlabs", "minimax", "piper-local"] as const;
+export const VOICE_PROVIDERS = [
+  "off",
+  "deepgram",
+  "elevenlabs",
+  "minimax",
+  "hasab",
+  "piper-local",
+] as const;
 export const SENSITIVITIES = ["strict", "balanced", "relaxed"] as const;
 export const DONE_SOUNDS = ["chime", "pop", "silent"] as const;
 export const ORB_POSITIONS = ["left", "center", "right"] as const;
@@ -21,6 +29,7 @@ export const KEY_PROVIDERS = [
   "deepgram",
   "elevenlabs",
   "minimax",
+  "hasab",
 ] as const;
 export type KeyProvider = (typeof KEY_PROVIDERS)[number];
 export const isKeyProvider = (value: unknown): value is KeyProvider =>
@@ -52,6 +61,8 @@ export type Settings = {
   brain: BrainProvider;
   ears: EarsProvider;
   voice: VoiceProvider;
+  // The language Hasab hears and speaks, and who speaks (v0.3.2).
+  hasab: { language: HasabLanguage; speaker: HasabSpeaker };
   wakeWord: string;
   sensitivity: (typeof SENSITIVITIES)[number];
   doneSound: (typeof DONE_SOUNDS)[number];
@@ -70,6 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
   brain: "openai",
   ears: "whisper-local",
   voice: "off",
+  hasab: { language: "eng", speaker: "Selam" },
   wakeWord: "Hey Peb",
   sensitivity: "balanced",
   doneSound: "chime",
@@ -90,6 +102,7 @@ const checkSettings: Check = shape({
   brain: oneOf(BRAIN_PROVIDERS),
   ears: oneOf(EARS_PROVIDERS),
   voice: oneOf(VOICE_PROVIDERS),
+  hasab: shape({ language: oneOf(HASAB_LANGUAGES), speaker: oneOf(HASAB_SPEAKERS) }),
   wakeWord: text(1, 40),
   sensitivity: oneOf(SENSITIVITIES),
   doneSound: oneOf(DONE_SOUNDS),
@@ -124,9 +137,9 @@ export function validateSettings(value: unknown): Result<Settings> {
   return error === undefined ? ok(value as Settings) : fail(error);
 }
 
-const NESTED = ["skills", "orb", "setup"] as const;
+const NESTED = ["skills", "orb", "setup", "hasab"] as const;
 
-// Merges a partial update (one level deep for skills, orb and setup), then validates the whole.
+// Merges a partial update (one level deep for skills, orb, setup and hasab), then validates the whole.
 export function applySettingsPatch(current: Settings, patch: unknown): Result<Settings> {
   if (!isRecord(patch)) return fail("settings update must be an object");
   const next: Record<string, unknown> = { ...current, ...patch };
@@ -139,3 +152,8 @@ export function applySettingsPatch(current: Settings, patch: unknown): Result<Se
   }
   return validateSettings(next);
 }
+
+// Choosing ears. Hasab charges at least a minute for every time Peb listens, so choosing it turns
+// "Keep listening" off; the user can turn it back on.
+export const earsPatch = (current: EarsProvider, ears: EarsProvider): Partial<Settings> =>
+  ears === "hasab" && current !== "hasab" ? { ears, followUp: false } : { ears };

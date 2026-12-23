@@ -15,3 +15,16 @@
   font-style: normal;
   font-display: block;
 }
+
+/* Amharic and Tigrinya (Ge'ez letters) only: first in every stack, it leaves Latin text to the
+   fonts above. One weight, declared for all of them so it is never made bold artificially. */
+@font-face {
+  font-family: "Shiromeda Serif";
+  /* Used when it is installed in Windows; its licence doesn't let Peb ship the file. Without it,
+     Windows' own Ge'ez font shows. */
+  src: local("Shiromeda Serif"), local("ShiromedaSerif-Regular");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+1200-137F;
+}

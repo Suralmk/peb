@@ -9,6 +9,7 @@ export const openai: LlmProvider = async ({
   text,
   history = [],
   context,
+  languageRule,
   tools,
   key,
   fetch,
@@ -20,7 +21,7 @@ export const openai: LlmProvider = async ({
     { authorization: `Bearer ${key}` },
     {
       model: OPENAI_MODEL,
-      instructions: systemPrompt(context),
+      instructions: systemPrompt(context, languageRule),
       input: [
         ...history.map((turn) => ({ role: turn.role, content: turn.text })),
         { role: "user", content: text },

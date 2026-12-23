@@ -40,6 +40,8 @@ export function createBrain(o: {
   skills: () => readonly AnySkill[];
   // What the brain may know about the user, read fresh for each request.
   context?: () => string;
+  // Which language to answer in (src/shared/hasab.ts).
+  languageRule?: () => string;
   fetch: typeof fetch;
   llm?: Record<BrainProvider, LlmProvider>;
   timeoutMs?: number;
@@ -56,10 +58,12 @@ export function createBrain(o: {
       const skills = o.skills();
       const byTool = new Map(skills.map((s) => [toolName(s.name), s.name]));
 
+      const languageRule = o.languageRule?.();
       const reply = await llm[provider]({
         text,
         history,
         ...(o.context === undefined ? {} : { context: o.context() }),
+        ...(languageRule === undefined ? {} : { languageRule }),
         tools: skills.map(toolFor),
         key,
         fetch: o.fetch,

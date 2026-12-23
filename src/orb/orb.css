@@ -30,7 +30,8 @@ body {
 
 /*
   The listening pill (CLAUDE.md §7, docs/brand/screens/desktop-listening.webp): above the orb,
-  12 px gap, about 360 x 58. Dark Night fill with a pale blue border, because the wallpaper behind
+  12 px gap, about 360 x 58 for one line. Longer text wraps onto new lines and the pill
+  grows upward (v0.3.2, ADR 0011). Dark Night fill with a pale blue border, because the wallpaper behind
   it is unknown. The words in Cabin 15 px white, centred. (No waveform since v0.3.0, ADR 0009:
   the orb itself shows that Peb is listening.)
   Its bottom follows the orb's top (core box starts 19 px below the canvas top), scaled from the
@@ -45,19 +46,23 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 58px;
+  width: max-content;
+  min-height: 58px;
   min-width: 240px;
   max-width: 640px;
-  padding: 0 28px;
-  border-radius: 999px;
+  padding: 14px 28px;
+  /* Half of one line's height: a full pill on one line, soft corners on several. */
+  border-radius: 29px;
   background: rgb(11 17 38 / 92%);
   border: 1px solid rgb(127 160 255 / 35%);
   color: #fff;
   font:
-    400 15px/1.2 "Cabin",
+    400 15px/1.35 "Shiromeda Serif",
+    "Cabin",
     system-ui,
     sans-serif;
-  white-space: nowrap;
+  text-align: center;
+  overflow-wrap: anywhere;
   opacity: 0;
   transition:
     opacity var(--orb-ease),
@@ -67,19 +72,18 @@ body {
 /* At a screen edge the pill keeps 16 px from it instead of centring on the orb (see orb-bounds). */
 .orb[data-position="right"] .pill {
   left: auto;
+  /* From the orb to the edge of the 680 px window, less 16 px. */
+  max-width: 399px;
   right: calc(50% - 75px);
   transform: none;
 }
 
 .orb[data-position="left"] .pill {
+  max-width: 399px;
   left: calc(50% - 75px);
   transform: none;
 }
 
 .pill[data-shown="true"] {
   opacity: 1;
-}
-
-.pill__text {
-  overflow: hidden;
 }

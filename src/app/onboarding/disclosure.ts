@@ -9,8 +9,14 @@ export function disclosure(
   voice: VoiceProvider = "off",
 ): string {
   const base = brainAndEars(brain, ears);
-  if (voice === "off" || voice === "piper-local") return base;
-  return `${base} What I say back is sent to ${PROVIDER_NAMES[voice]} to make my voice.`;
+  const spoken =
+    voice === "off" || voice === "piper-local"
+      ? base
+      : `${base} What I say back is sent to ${PROVIDER_NAMES[voice]} to make my voice.`;
+  // Hasab saves live transcripts and the lines it speaks (developer.hasab.ai).
+  return ears === "hasab" || voice === "hasab"
+    ? `${spoken} Hasab keeps those words in your Hasab account.`
+    : spoken;
 }
 
 function brainAndEars(brain: BrainProvider, ears: EarsProvider): string {

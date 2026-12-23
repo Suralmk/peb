@@ -32,15 +32,35 @@ export function isSpeechLine(value: unknown): value is SpeechLine {
     audio.byteLength <= MAX_SPEECH_BYTES
   );
 }
+
+// One piece of a streamed line: raw 16-bit mono samples, played as they come. The last piece may
+// be empty. Checked on both sides.
+export type SpeechPiece = { id: number; sampleRate: number; audio: ArrayBuffer; last: boolean };
+export function isSpeechPiece(value: unknown): value is SpeechPiece {
+  if (typeof value !== "object" || value === null) return false;
+  const { id, sampleRate, audio, last } = value as Record<string, unknown>;
+  return (
+    isSpeechId(id) &&
+    typeof sampleRate === "number" &&
+    sampleRate >= 8000 &&
+    sampleRate <= 48000 &&
+    typeof last === "boolean" &&
+    audio instanceof ArrayBuffer &&
+    audio.byteLength % 2 === 0 &&
+    audio.byteLength <= MAX_SPEECH_BYTES &&
+    (last || audio.byteLength > 0)
+  );
+}
 export const isSpeechId = (v: unknown): v is number =>
   typeof v === "number" && Number.isSafeInteger(v) && v > 0;
 
-// What the listening pill shows. `listening` adds the live waveform.
+// What the listening pill shows. `words` are the user's, while and after they are said.
 export type PillMode = "listening" | "words" | "message";
 export type Pill = { mode: PillMode; text: string };
 
 const PILL_MODES: readonly string[] = ["listening", "words", "message"];
-const MAX_PILL_TEXT = 300;
+// Longer than the longest answer (MAX_ANSWER_CHARS), so no answer is ever dropped.
+const MAX_PILL_TEXT = 600;
 
 export function isPill(value: unknown): value is Pill {
   if (typeof value !== "object" || value === null) return false;
@@ -52,3 +72,6 @@ export function isPill(value: unknown): value is Pill {
     text.length <= MAX_PILL_TEXT
   );
 }
+
+// What the main window shows while Peb listens: the desktop orb and its pill are hidden then.
+export type VoiceView = { state: "idle" | "listening" | "busy"; pill: Pill | null };

@@ -10,6 +10,7 @@ export const gemini: LlmProvider = async ({
   text,
   history = [],
   context,
+  languageRule,
   tools,
   key,
   fetch,
@@ -20,7 +21,7 @@ export const gemini: LlmProvider = async ({
     `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
     { "x-goog-api-key": key },
     {
-      systemInstruction: { parts: [{ text: systemPrompt(context) }] },
+      systemInstruction: { parts: [{ text: systemPrompt(context, languageRule) }] },
       contents: [
         ...history.map((turn) => ({
           role: turn.role === "assistant" ? "model" : "user",

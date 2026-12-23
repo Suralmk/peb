@@ -12,6 +12,7 @@ const VOICE_HOSTS: Partial<Record<VoiceProvider, string>> = {
   deepgram: "https://api.deepgram.com/",
   elevenlabs: "https://api.elevenlabs.io/",
   minimax: "https://api.minimax.io/",
+  hasab: "https://api.hasab.ai/",
 };
 
 export function prewarmUrls(brain: BrainProvider, voice: VoiceProvider): string[] {

@@ -11,6 +11,7 @@ export const ollama: LlmProvider = async ({
   text,
   history = [],
   context,
+  languageRule,
   tools,
   fetch,
   signal,
@@ -25,7 +26,7 @@ export const ollama: LlmProvider = async ({
       // Picking one tool needs no reasoning step; thinking only makes a local model slower.
       think: false,
       messages: [
-        { role: "system", content: systemPrompt(context) },
+        { role: "system", content: systemPrompt(context, languageRule) },
         ...history.map((turn) => ({ role: turn.role, content: turn.text })),
         { role: "user", content: text },
       ],

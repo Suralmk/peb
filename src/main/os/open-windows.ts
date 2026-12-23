@@ -45,6 +45,15 @@ const SHELL_PROGRAMS = new Set([
 // Store apps all run inside this host; each one is told apart by its window title.
 const STORE_HOST = "applicationframehost";
 
+// Browsers that also run web apps (Pinterest, WhatsApp) in windows of their own. Normal browser
+// windows end their title with the browser's name; a web app's window doesn't.
+const BROWSERS: Record<string, string> = {
+  msedge: "microsoft edge",
+  chrome: "google chrome",
+  brave: "brave",
+  vivaldi: "vivaldi",
+};
+
 // Names people say for an app whose program name is different.
 const ALIASES: Record<string, string> = {
   "vs code": "code",
@@ -97,12 +106,35 @@ function titleSuffix(title: string): string | undefined {
   return last === undefined || last === "" ? undefined : last;
 }
 
-type Group = { id: string; windows: RawWindow[]; names: string[]; display: string };
+// The name of the web app in a browser's window, or undefined for a normal window. The app's name
+// comes first in the title: "(3) WhatsApp - Sara" → "WhatsApp".
+function webAppName(w: RawWindow): string | undefined {
+  const browser = BROWSERS[programName(w.exePath)];
+  const title = clean(w.title);
+  if (browser === undefined || title === "") return undefined;
+  if ((titleSuffix(title) ?? title).toLowerCase().startsWith(browser)) return undefined;
+  const name = title
+    .split(/\s[-–—]\s/)[0]
+    ?.replace(/^\(\d+\+?\)\s*/, "")
+    .trim();
+  return name === "" ? undefined : name;
+}
+
+type Group = {
+  id: string;
+  windows: RawWindow[];
+  names: string[];
+  display: string;
+  // Its name comes from a window title, so Peb says the name the user said instead.
+  webApp: boolean;
+};
 
 const capitalise = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 function groupKey(w: RawWindow): string {
   const program = programName(w.exePath);
+  const webApp = webAppName(w);
+  if (webApp !== undefined) return `web:${program}:${webApp.toLowerCase()}`;
   if (program === STORE_HOST) return `store:${w.title.toLowerCase()}`;
   return w.exePath !== "" ? `exe:${w.exePath.toLowerCase()}` : `pid:${String(w.pid)}`;
 }
@@ -115,7 +147,7 @@ export function groupWindows(windows: readonly RawWindow[], ownPid: number): Gro
     if (SHELL_PROGRAMS.has(program)) continue;
     // File Explorer's desktop and taskbar are shell classes above; its folder windows count.
     const id = groupKey(w);
-    const group = groups.get(id) ?? { id, windows: [], names: [], display: "" };
+    const group = groups.get(id) ?? { id, windows: [], names: [], display: "", webApp: false };
     group.windows.push(w);
     groups.set(id, group);
   }
@@ -124,7 +156,12 @@ export function groupWindows(windows: readonly RawWindow[], ownPid: number): Gro
     if (first === undefined) continue;
     const program = programName(first.exePath);
     const names = new Set<string>();
-    if (program === STORE_HOST) {
+    const webApp = webAppName(first);
+    if (webApp !== undefined) {
+      names.add(normalise(webApp));
+      group.display = webApp;
+      group.webApp = true;
+    } else if (program === STORE_HOST) {
       names.add(normalise(first.title));
       group.display = clean(first.title);
     } else {
@@ -165,7 +202,10 @@ export function matchOpenApp(groups: readonly Group[], query: string): NameMatch
     const hits = groups.filter((g) => g.names.some((n) => wanted.some((w) => fits(n, w))));
     const first = hits[0];
     if (hits.length === 1 && first !== undefined) {
-      return { kind: "one", item: { name: first.display, id: first.id } };
+      return {
+        kind: "one",
+        item: { name: first.webApp ? capitalise(q) : first.display, id: first.id },
+      };
     }
     if (hits.length > 1) {
       return { kind: "many", names: hits.slice(0, MAX_CANDIDATES).map((g) => g.display) };

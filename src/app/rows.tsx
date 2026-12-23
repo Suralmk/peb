@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { isKeyProvider, type KeyProvider, type Settings } from "../shared/settings";
+import { earsPatch, isKeyProvider, type KeyProvider, type Settings } from "../shared/settings";
 import type { WhisperFiles } from "../shared/whisper-files";
 import { Button } from "./components/button";
 import { SettingsRow } from "./components/cards";
@@ -11,6 +11,8 @@ import {
   DONE_SOUND_OPTIONS,
   EARS_OPTIONS,
   GLOW_OPTIONS,
+  HASAB_LANGUAGE_OPTIONS,
+  HASAB_SPEAKER_OPTIONS,
   IDLE_OPTIONS,
   POSITION_OPTIONS,
   PROVIDER_NAMES,
@@ -103,7 +105,7 @@ export function EarsRow() {
           label="Ears"
           options={EARS_OPTIONS}
           value={settings.ears}
-          onChange={(ears) => void updateSettings({ ears })}
+          onChange={(ears) => void updateSettings(earsPatch(settings.ears, ears))}
         />
       </SettingsRow>
       {settings.ears === "whisper-local" && <SpeechFilesRow />}
@@ -185,6 +187,34 @@ export function VoiceRow() {
         />
       </SettingsRow>
       {settings.voice === "piper-local" && <VoiceFilesRow />}
+    </>
+  );
+}
+
+// Hasab's language (ears and voice) and speaker (voice), shown only while Hasab is chosen.
+export function HasabRows() {
+  const { settings, updateSettings } = useStore();
+  if (settings.ears !== "hasab" && settings.voice !== "hasab") return null;
+  return (
+    <>
+      <SettingsRow title="Hasab language" description="The language we speak together">
+        <Select
+          label="Hasab language"
+          options={HASAB_LANGUAGE_OPTIONS}
+          value={settings.hasab.language}
+          onChange={(language) => void updateSettings({ hasab: { language } })}
+        />
+      </SettingsRow>
+      {settings.voice === "hasab" && (
+        <SettingsRow title="Hasab speaker" description="Who I sound like">
+          <Select
+            label="Hasab speaker"
+            options={HASAB_SPEAKER_OPTIONS}
+            value={settings.hasab.speaker}
+            onChange={(speaker) => void updateSettings({ hasab: { speaker } })}
+          />
+        </SettingsRow>
+      )}
     </>
   );
 }

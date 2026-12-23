@@ -15,6 +15,7 @@ import { createWhisperServer, type ServerProcess } from "./capabilities/whisper-
 import { createEars } from "./ears";
 import { conversationFile, createConversation, createConverse } from "./conversation";
 import { personalContext } from "../memory/context";
+import { replyLanguageRule } from "../shared/hasab";
 import { readLocalState, saveLocalStateSafely } from "./local-state";
 import { createOrbPresence } from "./orb-presence";
 import { createOrbStateController } from "./orb-state";
@@ -34,11 +35,14 @@ import { createSpeaker } from "./speaker";
 import { createVoiceOut } from "./voice-out";
 import { runProgram } from "./os/run-program";
 import { prewarm, prewarmUrls } from "./prewarm";
-import type { LiveSocket } from "../providers/stt/deepgram-live";
+import type { ConnectSocket, LiveSocket } from "../providers/live-socket";
+import { createHasabVoice } from "../providers/tts/hasab";
 import { createTray, type PebTray } from "./tray";
 import { createVoice } from "./voice";
 import { createVoiceShortcut } from "./voice-shortcut";
 import { DEFAULT_MEMORY, upgradeMemory, validateMemory } from "../shared/memory";
+import { APP_VOICE_EVENT } from "../shared/bridge";
+import type { Pill, VoiceView } from "../shared/voice";
 import type { OrbState } from "../shared/orb";
 import { DEFAULT_SETTINGS, validateSettings, type OrbLook } from "../shared/settings";
 import { runSkill } from "../skills/engine";
@@ -184,6 +188,10 @@ function start(): void {
     skills: () => SKILLS.filter((s) => settings.get().skills[s.group]),
     // Personal answers (v0.3.0): what Memory holds about the user goes with each request.
     context: () => personalContext(memory.get(), new Date()),
+    languageRule: () => {
+      const { ears, voice, hasab } = settings.get();
+      return replyLanguageRule(ears, voice, hasab.language);
+    },
     // Chromium's network stack, so the system proxy settings apply.
     fetch: (input, init) => net.fetch(input instanceof URL ? input.toString() : input, init),
   });
@@ -252,6 +260,9 @@ function start(): void {
   // Chromium's network stack for the internet, so the system proxy settings apply.
   const cloudFetch: typeof fetch = (input, init) =>
     net.fetch(input instanceof URL ? input.toString() : input, init);
+  // Live ears and streamed voices: Node's WebSocket. Deepgram's key travels as a subprotocol.
+  const connect: ConnectSocket = (url, protocols) =>
+    new WebSocket(url, protocols) as unknown as LiveSocket;
   const ears = createEars({
     provider: () => settings.get().ears,
     keyFor: (provider) => keys.read(provider),
@@ -259,8 +270,8 @@ function start(): void {
     // Node's fetch for the local server on 127.0.0.1.
     localFetch: (input, init) => fetch(input, init),
     cloudFetch,
-    // Live Deepgram: Node's WebSocket, with the key as a subprotocol (deepgram-live.ts).
-    connect: (url, protocols) => new WebSocket(url, protocols) as unknown as LiveSocket,
+    hasabLanguage: () => settings.get().hasab.language,
+    connect,
   });
 
   // Peb's voice (v0.2.0): a cloud voice with the user's key, or Piper on this computer, whose
@@ -276,6 +287,7 @@ function start(): void {
   const voiceOut = createVoiceOut({
     keyFor: (provider) => keys.read(provider),
     cloudFetch,
+    hasab: createHasabVoice({ connect, choice: () => settings.get().hasab }),
     piper: {
       files: () => ({
         exe: join(piperDir, "bin", "piper.exe"),
@@ -292,6 +304,7 @@ function start(): void {
     provider: () => settings.get().voice,
     synthesize: voiceOut.synthesize,
     play: orbWindow.speak,
+    playPiece: orbWindow.speakPiece,
     stopPlaying: orbWindow.stopSpeaking,
     hold: orbState.hold,
     release: orbState.release,
@@ -307,14 +320,23 @@ function start(): void {
   const voiceLog = (line: string): void => {
     if (!app.isPackaged) console.log(`[voice] ${line}`);
   };
+  // Home shows what the pill shows, because the desktop orb is hidden while the window is open.
+  let voicePill: Pill | null = null;
+  const voiceView = (): VoiceView => ({ state: voice.state(), pill: voicePill });
+  const showVoice = (): void => {
+    appWindow.send(APP_VOICE_EVENT, voiceView());
+  };
   const voice = createVoice({
     setOrb: (state) => {
       voiceLog(`orb ${state}`);
       orbState.set(state);
+      showVoice();
     },
     showPill: (pill) => {
       voiceLog(pill === undefined ? "pill hidden" : `pill ${pill.mode}: ${pill.text}`);
       orbWindow.setPill(pill);
+      voicePill = pill ?? null;
+      showVoice();
     },
     startCapture: () => {
       orbWindow.capture("start");
@@ -386,6 +408,11 @@ function start(): void {
       downloadWhisper: whisperDownload.start,
       voiceFiles: piperDownload.state,
       downloadVoice: piperDownload.start,
+      toggleVoice: () => {
+        voiceLog("microphone button pressed");
+        voice.toggle();
+      },
+      voiceView,
     }),
     appWindow,
   );

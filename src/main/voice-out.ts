@@ -7,7 +7,7 @@ import {
   type PiperFiles,
   type RunProgram,
 } from "../providers/tts/piper-local";
-import type { TtsError, TtsProvider } from "../providers/tts/types";
+import type { SpeechStream, TtsError, TtsProvider } from "../providers/tts/types";
 import { fail, ok, type Result } from "../shared/result";
 import type { KeyProvider, VoiceProvider } from "../shared/settings";
 
@@ -26,6 +26,7 @@ export const VOICE_NAMES: Record<Exclude<VoiceProvider, "off">, string> = {
   deepgram: "Deepgram",
   elevenlabs: "ElevenLabs",
   minimax: "MiniMax",
+  hasab: "Hasab",
   "piper-local": "Piper",
 };
 
@@ -38,7 +39,9 @@ function cloudMessage(error: TtsError, name: string): string | undefined {
   return undefined;
 }
 
-export type SpeechResult = Result<Uint8Array> | { ok: false; error: string; quiet: true };
+export type SpeechResult =
+  | Result<Uint8Array | (SpeechStream & { cancel: () => void })>
+  | { ok: false; error: string; quiet: true };
 
 // Turns one line into speech with the chosen voice. Returns the audio, or a message for the user
 // (`quiet` failures are logged, not shown).
@@ -51,12 +54,15 @@ export function createVoiceOut(o: {
     readText: (path: string) => string;
     run: RunProgram;
   };
+  // Built by the caller: it needs a socket and the chosen language and speaker.
+  hasab: TtsProvider;
   providers?: Partial<Record<Cloud, TtsProvider>>;
 }) {
   const cloud: Record<Cloud, TtsProvider> = {
     deepgram: o.providers?.deepgram ?? deepgramVoice,
     elevenlabs: o.providers?.elevenlabs ?? createElevenLabsVoice(),
     minimax: o.providers?.minimax ?? minimaxVoice,
+    hasab: o.hasab,
   };
   const quiet = (error: string): SpeechResult => ({ ok: false, error, quiet: true });
 
@@ -84,12 +90,23 @@ export function createVoiceOut(o: {
       const name = VOICE_NAMES[provider];
       const key = o.keyFor(provider);
       if (key === undefined || key === "") return fail(VOICE_OUT_MESSAGES.noKey(name));
+      // The time limit is for the first sound; the speaker decides how long a stream may go on.
+      const abort = new AbortController();
+      const cancel = (): void => {
+        abort.abort();
+      };
+      const timer = setTimeout(cancel, VOICE_OUT_TIMEOUT_MS);
       const reply = await cloud[provider]({
         text,
         key,
         fetch: o.cloudFetch,
-        signal: AbortSignal.timeout(VOICE_OUT_TIMEOUT_MS),
+        signal: abort.signal,
+      }).finally(() => {
+        clearTimeout(timer);
       });
+      if (reply.kind === "stream") {
+        return ok({ sampleRate: reply.sampleRate, pieces: reply.pieces, cancel });
+      }
       if (reply.kind === "audio") return ok(reply.audio);
       const message = cloudMessage(reply.error, name);
       return message === undefined ? quiet(VOICE_OUT_MESSAGES.failed) : fail(message);

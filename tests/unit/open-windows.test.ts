@@ -135,3 +135,51 @@ describe("open windows", () => {
     expect(windows.focus({ name: "Gone", id: "exe:gone" })).toBe(false);
   });
 });
+
+describe("web apps that run inside a browser", () => {
+  const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\msedge.exe";
+  const WINDOWS: RawWindow[] = [
+    win("edge1", "News and 2 more pages - Personal - Microsoft\u200b Edge", EDGE, 40),
+    win("pin", "Pinterest", EDGE, 40),
+    win("edge2", "Pinterest ideas - Personal - Microsoft\u200b Edge", EDGE, 40),
+    win("wa", "(3) WhatsApp - Sara", EDGE, 40),
+  ];
+  const run = (windows: RawWindow[]) => {
+    const closed: unknown[] = [];
+    const system: WindowSystem = {
+      list: () => windows,
+      close: (handle) => closed.push(handle),
+      focus: () => true,
+      stillOpen: () => false,
+    };
+    const apps = createOpenWindows({ system, ownPid: OWN_PID, sleep: () => Promise.resolve() });
+    const close = async (name: string) => {
+      const match = apps.find(name);
+      if (match.kind !== "one") return match.kind;
+      await apps.close(match.item);
+      return match.item.name;
+    };
+    return { close, closed };
+  };
+
+  it("closes only Pinterest, even with the browser open", async () => {
+    const h = run(WINDOWS);
+    expect(await h.close("Pinterest")).toBe("Pinterest");
+    expect(h.closed).toEqual(["pin"]);
+  });
+
+  it("closing the browser leaves the web apps open", async () => {
+    const h = run(WINDOWS);
+    expect(await h.close("Edge")).toBe("Microsoft Edge");
+    expect(h.closed).toEqual(["edge1", "edge2"]);
+  });
+
+  it("says only the name the user said, never the chat in the title", async () => {
+    expect(await run(WINDOWS).close("whatsapp")).toBe("Whatsapp");
+  });
+
+  it("a page open in a normal browser tab is not an app", async () => {
+    const h = run(WINDOWS.slice(2, 3));
+    expect(await h.close("Pinterest")).toBe("none");
+  });
+});

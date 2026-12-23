@@ -1,4 +1,5 @@
 import type { VoiceProvider } from "../shared/settings";
+import type { SpeechStream } from "../providers/tts/types";
 import type { SpeechResult } from "./voice-out";
 
 // The longest Peb waits for the orb window to say it finished playing.
@@ -11,6 +12,8 @@ export function createSpeaker(o: {
   synthesize: (provider: Exclude<VoiceProvider, "off">, text: string) => Promise<SpeechResult>;
   // Hands the audio to the orb window; it reports back through `spoken(id)`.
   play: (id: number, audio: Uint8Array) => void;
+  // One piece of a streamed line, played as it comes; `last` ends the line.
+  playPiece: (piece: { id: number; sampleRate: number; audio: Uint8Array; last: boolean }) => void;
   stopPlaying: () => void;
   hold: () => void;
   release: () => void;
@@ -31,6 +34,22 @@ export function createSpeaker(o: {
     }
   };
 
+  // Hands a streamed line to the orb window as it arrives, for as long as it is the current one.
+  const pass = async (id: number, line: SpeechStream, wanted: () => boolean): Promise<void> => {
+    try {
+      for await (const audio of line.pieces) {
+        if (!wanted()) return;
+        o.playPiece({ id, sampleRate: line.sampleRate, audio, last: false });
+      }
+    } catch (error) {
+      // What already arrived is still said.
+      if (wanted()) console.error("Peb's voice stopped early", error);
+    }
+    if (wanted()) {
+      o.playPiece({ id, sampleRate: line.sampleRate, audio: new Uint8Array(), last: true });
+    }
+  };
+
   return {
     say: async (text: string): Promise<void> => {
       const provider = o.provider();
@@ -45,24 +64,34 @@ export function createSpeaker(o: {
         console.error("Peb could not make its voice", error);
         speech = { ok: false, error: "", quiet: true };
       }
-      if (id !== current) return;
+      if (id !== current) {
+        if (speech.ok && !(speech.value instanceof Uint8Array)) speech.value.cancel();
+        return;
+      }
       if (!speech.ok) {
         o.release();
         if ("quiet" in speech) console.error(`Peb's voice failed: ${speech.error}`);
         else o.onProblem(speech.error);
         return;
       }
+      const line = speech.value;
       await new Promise<void>((resolve) => {
         const timer = timers.set(() => {
-          if (finishCurrent === done) finishCurrent = undefined;
+          if (finishCurrent === done) {
+            finishCurrent = undefined;
+            // Also silences a line that is somehow still going.
+            o.stopPlaying();
+          }
           done();
         }, MAX_SPEECH_WAIT_MS);
         function done(): void {
           timers.clear(timer);
+          if (!(line instanceof Uint8Array)) line.cancel();
           resolve();
         }
         finishCurrent = done;
-        o.play(id, speech.value);
+        if (line instanceof Uint8Array) o.play(id, line);
+        else void pass(id, line, () => finishCurrent === done);
       });
       if (id === current) o.release();
     },

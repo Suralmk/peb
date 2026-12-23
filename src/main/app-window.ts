@@ -7,6 +7,8 @@ export type AppWindowController = {
   close: () => void;
   isSender: (sender: WebContents) => boolean;
   window: () => BrowserWindow | undefined;
+  // Tells the open window something; nothing happens while it is closed.
+  send: (channel: string, value: unknown) => void;
 };
 
 // The main window. `onOpenChange` reports whether it is on screen (shown and not minimised), so
@@ -65,5 +67,8 @@ export function createAppWindowController(
     },
     isSender: (sender) => live()?.webContents === sender,
     window: live,
+    send: (channel, value) => {
+      live()?.webContents.send(channel, value);
+    },
   };
 }

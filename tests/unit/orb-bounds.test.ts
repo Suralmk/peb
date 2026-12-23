@@ -5,27 +5,27 @@ describe("computeOrbBounds", () => {
   it("centres above the taskbar at 1280 x 800", () => {
     expect(computeOrbBounds({ x: 0, y: 0, width: 1280, height: 752 })).toEqual({
       x: 300,
-      y: 512,
+      y: 192,
       width: 680,
-      height: 240,
+      height: 560,
     });
   });
 
   it("follows a different work area height", () => {
     expect(computeOrbBounds({ x: 0, y: 0, width: 1920, height: 1032 })).toEqual({
       x: 620,
-      y: 792,
+      y: 472,
       width: 680,
-      height: 240,
+      height: 560,
     });
   });
 
   it("respects the work area offset", () => {
     expect(computeOrbBounds({ x: 1920, y: 0, width: 1366, height: 728 })).toEqual({
       x: 2263,
-      y: 488,
+      y: 168,
       width: 680,
-      height: 240,
+      height: 560,
     });
   });
 
@@ -42,10 +42,10 @@ describe("computeOrbBounds with a position", () => {
   });
 
   it("puts the orb near the left edge", () => {
-    expect(computeOrbBounds(area, "left")).toEqual({ x: -249, y: 512, width: 680, height: 240 });
+    expect(computeOrbBounds(area, "left")).toEqual({ x: -249, y: 192, width: 680, height: 560 });
   });
 
   it("puts the orb near the right edge", () => {
-    expect(computeOrbBounds(area, "right")).toEqual({ x: 849, y: 512, width: 680, height: 240 });
+    expect(computeOrbBounds(area, "right")).toEqual({ x: 849, y: 192, width: 680, height: 560 });
   });
 });

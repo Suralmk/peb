@@ -11,6 +11,8 @@ export const IPC = {
   orbSound: "orb:sound",
   // Spoken answers (v0.2.0): main → orb, then orb → main when a line has finished playing.
   orbSpeak: "orb:speak",
+  // A streamed line (v0.3.2), piece by piece.
+  orbSpeakPiece: "orb:speak-piece",
   orbSpeakStop: "orb:speak-stop",
   orbSpoken: "orb:spoken",
   // Live ears: the sentence in small pieces while it is said.

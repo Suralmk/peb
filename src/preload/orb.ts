@@ -3,7 +3,7 @@ import type { OrbBridge } from "../shared/bridge";
 import { IPC } from "../shared/ipc";
 import { isOrbState } from "../shared/orb";
 import { DONE_SOUNDS, isOrbLook, type Settings } from "../shared/settings";
-import { isCaptureCommand, isPill, isSpeechId, isSpeechLine } from "../shared/voice";
+import { isCaptureCommand, isPill, isSpeechId, isSpeechLine, isSpeechPiece } from "../shared/voice";
 
 const isDoneSound = (v: unknown): v is Settings["doneSound"] =>
   typeof v === "string" && (DONE_SOUNDS as readonly string[]).includes(v);
@@ -55,6 +55,11 @@ const bridge: OrbBridge = {
     onSpeak: (callback) => {
       ipcRenderer.on(IPC.orbSpeak, (_event, line: unknown) => {
         if (isSpeechLine(line)) callback(line);
+      });
+    },
+    onSpeakPiece: (callback) => {
+      ipcRenderer.on(IPC.orbSpeakPiece, (_event, piece: unknown) => {
+        if (isSpeechPiece(piece)) callback(piece);
       });
     },
     onSpeakStop: (callback) => {

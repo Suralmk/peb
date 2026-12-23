@@ -26,6 +26,8 @@ export type ProviderInput = {
   history?: readonly ChatTurn[];
   // What the brain may know about the user (src/memory/context.ts), added to the instructions.
   context?: string;
+  // Which language to answer in (src/shared/hasab.ts).
+  languageRule?: string;
   tools: readonly ToolSpec[];
   key: string;
   fetch: typeof fetch;
@@ -40,10 +42,14 @@ export const INSTRUCTIONS =
   "arguments from their words. Call at most one tool. Otherwise just talk with them: answer, " +
   "chat and follow the conversation so far, in one to three short, plain sentences, without " +
   "markdown, lists or emoji: your answer is shown and read aloud. If you can't do something, " +
-  "say so plainly.";
+  "say so plainly. You cannot see the screen, pictures, screenshots, web pages or what is inside " +
+  "files: when asked about them, say you can't see them, and never guess. Never say you did " +
+  "something unless a tool did it earlier in this conversation.";
 
 // The instructions, with what the brain may know about the user after them.
-export const systemPrompt = (context?: string): string =>
-  context === undefined || context.trim() === ""
-    ? INSTRUCTIONS
-    : `${INSTRUCTIONS}\n\nAbout the user:\n${context}`;
+export const systemPrompt = (context?: string, languageRule?: string): string => {
+  const rules = languageRule === undefined ? INSTRUCTIONS : `${INSTRUCTIONS} ${languageRule}`;
+  return context === undefined || context.trim() === ""
+    ? rules
+    : `${rules}\n\nAbout the user:\n${context}`;
+};

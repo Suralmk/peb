@@ -5,6 +5,7 @@ import { deepgramVoice } from "../../src/providers/tts/deepgram";
 import { createElevenLabsVoice } from "../../src/providers/tts/elevenlabs";
 import { minimaxError, minimaxVoice } from "../../src/providers/tts/minimax";
 import { piperSampleRate, piperSpeak } from "../../src/providers/tts/piper-local";
+import { pcmPieces } from "../../src/providers/tts/pcm";
 import type { TtsInput } from "../../src/providers/tts/types";
 
 const KEY = "dg-secret-0123456789";
@@ -29,20 +30,28 @@ const input = (f: typeof fetch, text = "Opened Downloads."): TtsInput => ({
   fetch: f,
   signal: new AbortController().signal,
 });
+const collect = async (pieces: AsyncIterable<Uint8Array>): Promise<number[][]> => {
+  const out: number[][] = [];
+  for await (const piece of pieces) out.push([...piece]);
+  return out;
+};
+const noHasab = () => Promise.resolve({ kind: "error", error: "failed" } as const);
 const headers = (s: Sent | undefined) => (s?.init.headers ?? {}) as Record<string, string>;
 const audio = () => new Response(new Uint8Array([1, 2, 3, 4]), { status: 200 });
 
 describe("Deepgram voice", () => {
-  it("asks Aura-2 for an MP3, with the key in a header and only the line in the body", async () => {
+  it("asks Aura-2 for raw samples, with the key in a header and only the line in the body", async () => {
     const f = fakeFetch(audio);
-    expect(await deepgramVoice(input(f.fn))).toEqual({
-      kind: "audio",
-      audio: new Uint8Array([1, 2, 3, 4]),
-    });
+    const reply = await deepgramVoice(input(f.fn));
+    if (reply.kind !== "stream") throw new Error("expected a stream");
+    expect(reply.sampleRate).toBe(24000);
+    expect(await collect(reply.pieces)).toEqual([[1, 2, 3, 4]]);
     const url = new URL(f.sent[0]?.url ?? "");
     expect(url.origin + url.pathname).toBe("https://api.deepgram.com/v1/speak");
     expect(url.searchParams.get("model")).toBe("aura-2-thalia-en");
-    expect(url.searchParams.get("encoding")).toBe("mp3");
+    expect(url.searchParams.get("encoding")).toBe("linear16");
+    expect(url.searchParams.get("container")).toBe("none");
+    expect(url.searchParams.get("sample_rate")).toBe("24000");
     expect(f.sent[0]?.url).not.toContain(KEY);
     expect(headers(f.sent[0])["authorization"]).toBe(`Token ${KEY}`);
     expect(f.sent[0]?.init.body).toBe(JSON.stringify({ text: "Opened Downloads." }));
@@ -59,6 +68,51 @@ describe("Deepgram voice", () => {
       kind: "error",
       error: "unreachable",
     });
+  });
+});
+
+describe("Deepgram voice, streamed", () => {
+  it("answers with the first samples while the rest is still being made", async () => {
+    let more: ReadableStreamDefaultController<Uint8Array> | undefined;
+    const body = new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        more = controller;
+        controller.enqueue(new Uint8Array(4800));
+      },
+    });
+    const reply = await deepgramVoice(input(fakeFetch(() => new Response(body)).fn));
+    if (reply.kind !== "stream") throw new Error("expected a stream");
+    const pieces = reply.pieces[Symbol.asyncIterator]();
+    expect((await pieces.next()).value).toHaveLength(4800);
+    more?.enqueue(new Uint8Array(6000));
+    expect((await pieces.next()).value).toHaveLength(6000);
+    more?.close();
+    expect((await pieces.next()).done).toBe(true);
+  });
+
+  it("no audio at all is a failure", async () => {
+    const f = fakeFetch(() => new Response(new Uint8Array()));
+    expect(await deepgramVoice(input(f.fn))).toEqual({ kind: "error", error: "failed" });
+  });
+});
+
+describe("pcmPieces", () => {
+  it("never splits a 16-bit sample, whatever sizes the network sends", async () => {
+    async function* chunks() {
+      await Promise.resolve();
+      yield new Uint8Array(641).fill(1);
+      yield new Uint8Array(1).fill(2);
+      yield new Uint8Array(3201).fill(3);
+      yield new Uint8Array(5).fill(4);
+    }
+    const out = await collect(pcmPieces(chunks(), 8000));
+    expect(out.every((p) => p.length % 2 === 0)).toBe(true);
+    expect(out.flat()).toEqual([
+      ...Array<number>(641).fill(1),
+      2,
+      ...Array<number>(3201).fill(3),
+      ...Array<number>(5).fill(4),
+    ]);
   });
 });
 
@@ -209,7 +263,12 @@ describe("createVoiceOut", () => {
   };
 
   it("needs the chosen provider's key", async () => {
-    const out = createVoiceOut({ keyFor: () => undefined, cloudFetch: fetch, piper });
+    const out = createVoiceOut({
+      keyFor: () => undefined,
+      cloudFetch: fetch,
+      piper,
+      hasab: noHasab,
+    });
     expect(await out.synthesize("elevenlabs", "hi")).toEqual({
       ok: false,
       error: VOICE_OUT_MESSAGES.noKey("ElevenLabs"),
@@ -222,6 +281,7 @@ describe("createVoiceOut", () => {
         keyFor: () => "k",
         cloudFetch: fetch,
         piper,
+        hasab: noHasab,
         providers: { deepgram: () => Promise.resolve({ kind: "error", error }) },
       });
     expect(await out("auth").synthesize("deepgram", "hi")).toEqual({
@@ -239,6 +299,7 @@ describe("createVoiceOut", () => {
       keyFor: () => undefined,
       cloudFetch: fetch,
       piper: { ...piper, exists: () => false },
+      hasab: noHasab,
     });
     expect(await out.synthesize("piper-local", "hi")).toEqual({
       ok: false,
@@ -247,7 +308,12 @@ describe("createVoiceOut", () => {
   });
 
   it("speaks with Piper when its files are there", async () => {
-    const out = createVoiceOut({ keyFor: () => undefined, cloudFetch: fetch, piper });
+    const out = createVoiceOut({
+      keyFor: () => undefined,
+      cloudFetch: fetch,
+      piper,
+      hasab: noHasab,
+    });
     expect((await out.synthesize("piper-local", "hi")).ok).toBe(true);
   });
 });
@@ -270,6 +336,8 @@ describe("createSpeaker", () => {
             ? { ok: true, value: new Uint8Array([text.length]) }
             : { ok: false, error: fails },
         ),
+      playPiece: ({ id, audio, last }) =>
+        log.push(`piece ${String(id)} ${String(audio.length)}${last ? " last" : ""}`),
       play: (id) => log.push(`play ${String(id)}`),
       stopPlaying: () => log.push("stop"),
       hold: () => log.push("hold"),
@@ -320,5 +388,85 @@ describe("createSpeaker", () => {
     await vi.advanceTimersByTimeAsync(MAX_SPEECH_WAIT_MS);
     await said;
     expect(h.log.at(-1)).toBe("release");
+  });
+});
+
+describe("createSpeaker with a streamed voice", () => {
+  function harness() {
+    const log: string[] = [];
+    let send: ((piece: Uint8Array | Error | undefined) => void) | undefined;
+    const next = () =>
+      new Promise<Uint8Array | Error | undefined>((resolve) => {
+        send = resolve;
+      });
+    async function* pieces() {
+      for (;;) {
+        const piece = await next();
+        if (piece instanceof Error) throw piece;
+        if (piece === undefined) return;
+        yield piece;
+      }
+    }
+    const speaker = createSpeaker({
+      provider: () => "deepgram",
+      synthesize: () =>
+        Promise.resolve({
+          ok: true,
+          value: { sampleRate: 24000, pieces: pieces(), cancel: () => log.push("cancel") },
+        }),
+      play: () => log.push("play"),
+      playPiece: ({ id, audio, last }) =>
+        log.push(`piece ${String(id)} ${String(audio.length)}${last ? " last" : ""}`),
+      stopPlaying: () => log.push("stop"),
+      hold: () => log.push("hold"),
+      release: () => log.push("release"),
+      onProblem: () => undefined,
+    });
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+    return {
+      speaker,
+      log,
+      settle,
+      send: async (piece: Uint8Array | Error | undefined) => {
+        await settle();
+        send?.(piece);
+        await settle();
+      },
+    };
+  }
+
+  it("passes each piece on as it comes and finishes when the orb has played them", async () => {
+    const h = harness();
+    const said = h.speaker.say("hello");
+    await h.send(new Uint8Array(4));
+    expect(h.log).toEqual(["hold", "piece 1 4"]);
+    await h.send(new Uint8Array(6));
+    await h.send(undefined);
+    expect(h.log).toEqual(["hold", "piece 1 4", "piece 1 6", "piece 1 0 last"]);
+    h.speaker.spoken(1);
+    await said;
+    expect(h.log.at(-1)).toBe("release");
+  });
+
+  it("stopping closes the stream and sends nothing more", async () => {
+    const h = harness();
+    const said = h.speaker.say("hello");
+    await h.send(new Uint8Array(4));
+    h.speaker.stop();
+    await said;
+    await h.send(new Uint8Array(4));
+    expect(h.log).toEqual(["hold", "piece 1 4", "stop", "cancel"]);
+  });
+
+  it("a stream that breaks still says what arrived, then ends", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const h = harness();
+    const said = h.speaker.say("hello");
+    await h.send(new Uint8Array(4));
+    await h.send(new Error("lost"));
+    expect(h.log.at(-1)).toBe("piece 1 0 last");
+    h.speaker.spoken(1);
+    await said;
+    quiet.mockRestore();
   });
 });
